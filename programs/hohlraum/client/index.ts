@@ -11,13 +11,15 @@ export const BUFFER_SEED = 'buffer';
 /** Size of a Vault account, discriminator included. */
 export const VAULT_SIZE = 74;
 /** Size of a Buffer account, discriminator included. */
-export const BUFFER_SIZE = 2360;
+export const BUFFER_SIZE = 2368;
 /** Bytes of a full signature: pub(32) + 67 x 32. */
 export const SIG_SIZE = 2176;
 /** Three chunks of this size cover SIG_SIZE, and each one fits in a 1232 byte transaction. */
 export const CHUNK_SIZE = 726;
-/** Sensible compute unit limit for withdraw_sol and withdraw_token. */
-export const WITHDRAW_COMPUTE_UNITS = 600_000;
+/** Seconds after `completedAt` before a payment may be skipped. */
+export const SKIP_DELAY = 7 * 24 * 3600;
+/** Compute unit limit for withdraw_sol, withdraw_token and skip. Measured: about 100k to 205k, see compute_report in the tests. */
+export const WITHDRAW_COMPUTE_UNITS = 400_000;
 
 export const DISCRIMINATORS = {
   open: [228, 220, 155, 71, 199, 189, 60, 45],
@@ -27,6 +29,7 @@ export const DISCRIMINATORS = {
   withdraw_token: [136, 235, 181, 5, 101, 109, 57, 81],
   forward_sol: [204, 39, 200, 198, 174, 133, 198, 246],
   forward_token: [157, 83, 112, 33, 191, 50, 171, 37],
+  skip: [154, 63, 181, 53, 19, 26, 117, 45],
   cancel_buffer: [144, 238, 213, 47, 20, 44, 201, 172],
 } as const;
 
@@ -36,7 +39,7 @@ export const BUFFER_DISCRIMINATOR = new Uint8Array([115, 5, 212, 192, 85, 30, 46
 
 /** Byte offsets inside a Buffer account, discriminator included. */
 export const BUFFER_OFFSETS = {
-  vault: 8, payer: 40, recipient: 72, mint: 104, next: 136, amount: 168, written: 176, bump: 178, sig: 184,
+  vault: 8, payer: 40, recipient: 72, mint: 104, next: 136, amount: 168, completedAt: 176, written: 184, bump: 186, sig: 192,
 } as const;
 
 const utf8 = (s: string) => new TextEncoder().encode(s);
@@ -150,6 +153,17 @@ export function withdrawTokenIx(programId: PublicKey, a: WithdrawTokenArgs): Tra
   ]);
 }
 
+/**
+ * Give up on a signed payment, SKIP_DELAY seconds after its buffer was completed. Anyone may call it.
+ * Nobody is paid: the vault becomes a tombstone and its SOL moves to the next vault. Tokens follow with forwardTokenIx.
+ */
+export function skipIx(programId: PublicKey, a: { executor: PublicKey; vault: PublicKey; payer: PublicKey; nextVaultId: Uint8Array }): TransactionInstruction {
+  return build(programId, 'skip', [
+    w(a.executor, true), w(a.vault), w(bufferPda(programId, a.vault, a.payer)[0]), w(a.payer),
+    w(vaultPda(programId, a.nextVaultId)[0]),
+  ]);
+}
+
 /** Move SOL left in a tombstone to the next vault. Anyone may call it. */
 export function forwardSolIx(programId: PublicKey, a: { executor: PublicKey; vault: PublicKey; nextVaultId: Uint8Array }): TransactionInstruction {
   return build(programId, 'forward_sol', [w(a.executor, true), w(a.vault), w(vaultPda(programId, a.nextVaultId)[0])]);
@@ -182,7 +196,10 @@ export interface BufferAccount {
   vault: PublicKey; payer: PublicKey; recipient: PublicKey;
   /** null = SOL */
   mint: PublicKey | null;
-  amount: bigint; next: Uint8Array; written: number; bump: number;
+  amount: bigint; next: Uint8Array;
+  /** Unix seconds when the last byte was written. 0 = not complete. */
+  completedAt: number;
+  written: number; bump: number;
   /** Always 2176 bytes. Only the first `written` mean anything. */
   sig: Uint8Array;
 }
@@ -209,6 +226,7 @@ export function decodeBuffer(data: Uint8Array): BufferAccount | null {
     vault: key(o.vault), payer: key(o.payer), recipient: key(o.recipient),
     mint: mint.equals(PublicKey.default) ? null : mint,
     next: data.slice(o.next, o.next + 32), amount: dv.getBigUint64(o.amount, true),
+    completedAt: Number(dv.getBigInt64(o.completedAt, true)),
     written: dv.getUint16(o.written, true), bump: data[o.bump], sig: data.slice(o.sig, o.sig + SIG_SIZE),
   };
 }

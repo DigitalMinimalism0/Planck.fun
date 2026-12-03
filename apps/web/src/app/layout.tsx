@@ -16,6 +16,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(publicConfig.siteUrl),
   title: { default: 'Planck.fun', template: '%s — Planck.fun' }, description,
   openGraph: { title: 'Energy comes in quanta. So do beginnings.', description, siteName: 'Planck.fun', type: 'website', images: ['/og.png'] },
+  icons: { icon: [{ url: '/icon.svg', type: 'image/svg+xml' }, { url: '/favicon.ico', sizes: 'any' }, { url: '/icon-192.png', sizes: '192x192', type: 'image/png' }, { url: '/icon-512.png', sizes: '512x512', type: 'image/png' }], apple: '/apple-touch-icon.png' },
   twitter: { card: 'summary_large_image', images: ['/og.png'] },
 };
 export const viewport: Viewport = { themeColor: '#ECE5D3', width: 'device-width', initialScale: 1 };

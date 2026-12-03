@@ -1,7 +1,7 @@
 'use client';
 import { useSyncExternalStore } from 'react';
-import { cavityPainter } from './cavity';
-import { cavityTemperature } from './spectrum';
+import { cavityPainter } from './paint/cavity';
+import { cavityTemperature } from './paint/spectrum';
 import { useLive, usePainter } from './react';
 
 /** The vault desk sits in another tree (a wallet island), so the balance travels through this small store. */

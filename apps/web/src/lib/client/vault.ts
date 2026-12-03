@@ -3,12 +3,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { PublicKey, SystemProgram, type TransactionInstruction } from '@solana/web3.js';
 import {
-  createAssociatedTokenAccountIdempotentInstruction, createTransferCheckedInstruction, getAssociatedTokenAddressSync, getTokenMetadata,
+  createAssociatedTokenAccountIdempotentInstruction, createTransferCheckedInstruction, createTransferCheckedWithTransferHookInstruction, getAssociatedTokenAddressSync, getTokenMetadata,
   TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID, unpackMint,
 } from '@solana/spl-token';
-import { signWithdraw, SigningRefused, toHex, vaultSecrets, type ChainBuffer } from '@planck/crypto';
+import { signWithdraw, SigningRefused, toHex, vaultSecrets, withdrawDigest, wotsVerify, type ChainBuffer } from '@planck/crypto';
 import {
-  BUFFER_SIZE, buffersOfVaultFilters, decodeBuffer, forwardSolIx, forwardTokenIx, initBufferIx, openIx, SIG_SIZE, toChainBuffer, VAULT_SIZE, vaultPda,
+  BUFFER_SIZE, buffersOfVaultFilters, decodeBuffer, decodeVault, forwardSolIx, forwardTokenIx, initBufferIx, openIx, SIG_SIZE, SKIP_DELAY, skipIx, toChainBuffer, VAULT_SIZE, vaultPda,
   WITHDRAW_COMPUTE_UNITS, withdrawSolIx, withdrawTokenIx, writeSignatureIxs,
 } from '@planck/hohlraum-client';
 import { publicConfig } from '../config';
@@ -32,6 +32,7 @@ export function useVault() {
   const [chain, setChain] = useState<VaultState[]>([]);
   const [walletAssets, setWalletAssets] = useState<VaultAsset[]>([]);
   const [pendingWithdrawal, setPending] = useState<PendingWithdrawal | null>(null);
+  const [skippableAt, setSkippableAt] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [progress, set] = useState<WithdrawProgress>(IDLE);
@@ -49,7 +50,8 @@ export function useVault() {
       // The newest tombstones are checked for leftovers. Older ones are listed without balances.
       const states = await Promise.all(scan.chain.map(async (v, i) => toState(v, scan.chain.length - i <= 9 ? await assetsOf(v, rent) : [])));
       setChain(states); setCurrent(states[states.length - 1]);
-      setPending(await findPending(scan.current));
+      setPending(await findPending(scan.current, wallet));
+      setSkippableAt((await completeBuffer(scan.current.pda, programId))?.skippableAt ?? null);
       if (wallet) setWalletAssets(await tokenAssets(new PublicKey(wallet)));
     } catch (e) { setError(readable(e)); } finally { setLoading(false); }
   }, [secrets, wallet]);
@@ -121,6 +123,7 @@ export function useVault() {
       const tokenProgram = p.mint ? (await mintInfo(p.mint)).program : null;
       if (p.recipient.equals(v.pda)) throw new Error('A vault cannot pay itself.');
       await checkFunds(v, p);
+      await rehearse(v.pda, p, publicKey);
       const buffers = await buffersOf(v.pda, programId);
       const vaultHex = toHex(v.secrets.vaultId);
       const mintBytes = (p.mint ?? ZERO).toBytes();
@@ -214,6 +217,15 @@ export function useVault() {
     const p = pendingWithdrawal;
     return run({ mint: p.mint ? new PublicKey(p.mint) : null, amount: BigInt(p.amount), recipient: new PublicKey(p.recipient) });
   };
+  /** Way out for a signed payment that can never succeed. Nothing is paid, and everything moves to the next vault. */
+  const skip = async () => {
+    const { s, publicKey, programId, c } = need();
+    const { current: v } = await scanVaults(c, programId, s.entropy);
+    const b = await completeBuffer(v.pda, programId);
+    if (!b) throw new Error('The signature is not complete on chain, so there is nothing to skip.');
+    if (b.skippableAt > Date.now()) throw new Error(`It can be skipped from ${new Date(b.skippableAt).toLocaleString('en-GB')}.`);
+    return sendOne([skipIx(programId, { executor: publicKey, vault: v.pda, payer: b.payer, nextVaultId: b.next })], WITHDRAW_COMPUTE_UNITS);
+  };
   const forward = async (index: number, mint?: string) => {
     const { s, publicKey, programId } = need();
     const v = vaultSecrets(s.entropy, index), next = vaultSecrets(s.entropy, index + 1);
@@ -224,8 +236,8 @@ export function useVault() {
   };
 
   return {
-    current, chain, loading, error, refresh: () => { void refresh(); }, pendingWithdrawal, walletAssets,
-    open, depositSol, depositToken, withdraw, resume, forward, progress, resetProgress: () => set(IDLE),
+    current, chain, loading, error, refresh: () => { void refresh(); }, pendingWithdrawal, skippableAt, walletAssets,
+    open, depositSol, depositToken, withdraw, resume, skip, forward, progress, resetProgress: () => set(IDLE),
   };
 }
 
@@ -279,6 +291,20 @@ async function buffersOf(vault: PublicKey, programId: PublicKey): Promise<ChainB
   });
 }
 
+/** The complete, valid signature of a vault, if one is on chain. The oldest counts for the delay. */
+async function completeBuffer(vault: PublicKey, programId: PublicKey) {
+  const r = await conn().getProgramAccounts(programId, { commitment: 'confirmed', filters: buffersOfVaultFilters(vault) });
+  const info = await conn().getAccountInfo(vault, 'confirmed');
+  const account = info?.owner.equals(programId) ? decodeVault(info.data) : null;
+  if (!account || account.state !== 'active') return null;
+  return r.flatMap(({ account: a }) => {
+    const b = decodeBuffer(a.data);
+    if (!b || b.written !== SIG_SIZE) return [];
+    const digest = withdrawDigest({ programId: programId.toBytes(), vaultPda: vault.toBytes(), recipient: b.recipient.toBytes(), mint: (b.mint ?? ZERO).toBytes(), amount: b.amount, nextVaultId: b.next });
+    return wotsVerify(b.sig, digest, account.vaultId) ? [{ payer: b.payer, next: b.next, skippableAt: (Number(b.completedAt) + SKIP_DELAY) * 1000 }] : [];
+  }).sort((a, b) => a.skippableAt - b.skippableAt)[0] ?? null;
+}
+
 /** Checked before signing: a vault signs once, so it must not sign something the chain will refuse. */
 async function checkFunds(v: ScannedVault, p: { mint: PublicKey | null; amount: bigint; recipient: PublicKey }) {
   const c = conn();
@@ -294,13 +320,38 @@ async function checkFunds(v: ScannedVault, p: { mint: PublicKey | null; amount: 
   if (!bal || BigInt(bal.value.amount) < p.amount) throw new Error('The vault does not hold that many tokens.');
 }
 
-async function findPending(v: ScannedVault): Promise<PendingWithdrawal | null> {
+/**
+ * Dry run of the payment, with signature checks off so that the vault can pose as a signer. A vault signs once, so a token
+ * that refuses to move (frozen, paused, hostile hook) has to be noticed before it uses up the signature.
+ */
+async function rehearse(vault: PublicKey, p: { mint: PublicKey | null; amount: bigint; recipient: PublicKey }, payer: PublicKey) {
+  if (!p.mint) return;
+  const c = conn(), { program, decimals } = await mintInfo(p.mint);
+  const to = getAssociatedTokenAddressSync(p.mint, p.recipient, true, program), from = getAssociatedTokenAddressSync(p.mint, vault, true, program);
+  const { blockhash } = await c.getLatestBlockhash('confirmed');
+  const tx = buildTx(payer, blockhash, [
+    createAssociatedTokenAccountIdempotentInstruction(payer, to, p.recipient, p.mint, program),
+    await createTransferCheckedWithTransferHookInstruction(c, from, p.mint, to, vault, p.amount, decimals, [], 'confirmed', program),
+  ]);
+  if (!tx) return;
+  const sim = await c.simulateTransaction(tx, { sigVerify: false, replaceRecentBlockhash: true, commitment: 'confirmed' });
+  if (!sim.value.err) return;
+  const text = JSON.stringify(sim.value.err);
+  if (/Insufficient|AccountNotFound/i.test(text)) throw new Error('The wallet does not hold enough SOL for the fees.');
+  throw new Error('This token refuses to move in a dry run. Nothing was signed, so the vault is untouched. Withdraw something else instead.');
+}
+
+/** What to offer for resuming. Chain data can be written by anyone, so the UI shows the recipient and asks before it continues. */
+async function findPending(v: ScannedVault, wallet: string | null): Promise<PendingWithdrawal | null> {
   const j = await readJournal(toHex(v.secrets.vaultId)).catch(() => null);
   if (j) return { recipient: j.recipient, mint: j.mint === ZERO.toBase58() ? '' : j.mint, amount: j.amount };
   if (v.status === 'unopened') return null;
-  const mine = (await buffersOf(v.pda, new PublicKey(publicConfig.programId)))
+  const programId = new PublicKey(publicConfig.programId);
+  const complete = await completeBuffer(v.pda, programId);
+  const rank = (b: ChainBuffer) => (complete && b.payer === complete.payer.toBase58() ? 2 : b.payer === wallet ? 1 : 0);
+  const mine = (await buffersOf(v.pda, programId))
     .filter((b) => b.written >= 64 && toHex(b.sig.slice(0, 32)) === toHex(v.secrets.pub))
-    .sort((a, b) => b.written - a.written)[0];
+    .sort((a, b) => rank(b) - rank(a) || b.written - a.written)[0];
   if (!mine) return null;
   const mint = new PublicKey(mine.mint);
   return { recipient: new PublicKey(mine.recipient).toBase58(), mint: mint.equals(ZERO) ? '' : mint.toBase58(), amount: mine.amount.toString() };

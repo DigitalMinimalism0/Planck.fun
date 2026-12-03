@@ -1,6 +1,6 @@
 /* ───── / ───── */
 .hero { position: relative; padding: clamp(26px, 3.6vw, 60px) var(--gutter) 0; overflow: clip; isolation: isolate; }
-.hero h1 { font-family: var(--display); font-weight: 400; font-size: clamp(64px, 10.55vw, 216px); line-height: .88; letter-spacing: -.034em; margin: 0; position: relative; z-index: 2; }
+.hero h1 { font-family: var(--display); font-weight: 400; font-size: clamp(64px, 11.75vw, 260px); line-height: .84; letter-spacing: -.034em; margin: 0; position: relative; z-index: 2; }
 .hero h1 .l { display: block; white-space: nowrap; }
 .hero h1 .l + .l { font-style: italic; padding-left: .02em; }
 .hero-plate { position: absolute; z-index: 1; right: -3.5vw; bottom: -3vw; width: 72vw; max-width: 1500px; pointer-events: none; }
@@ -58,21 +58,24 @@
 .plate .tick { font-family: var(--mono); font-size: 13px; color: var(--ink-2); margin-top: 5px; display: block; }
 .plate .facts { grid-column: 1; align-self: end; margin: 16px 0 0; font-size: 17px; line-height: 1.28; }
 .plate .facts b { font-weight: 400; display: block; font-size: 21px; font-variant-numeric: tabular-nums lining-nums; }
-.plate .facts span { color: var(--ink-2); font-style: italic; }
+.plate .facts > span:not(.seal-mark) { color: var(--ink-2); font-style: italic; }
 .plate .lv { grid-row: 1 / span 2; grid-column: 2; align-self: end; }
 .seal-mark { display: inline-flex; align-items: center; gap: 6px; color: var(--oxide); font-style: italic; }
 .seal-mark svg { width: 15px; height: 15px; flex: none; }
 .plate--first { grid-column: span 2; grid-row: span 2; padding: 18px; }
 .plate--first h3 { font-size: clamp(38px, 5vw, 88px); letter-spacing: -.028em; line-height: .9; }
 .plate--first .strip { height: 64px; margin-top: 12px; }
+.plate--first .plate-meta { flex: none; }
 .plate--first .facts { font-size: 19px; } .plate--first .facts b { font-size: 27px; }
 .plate--first .pic { aspect-ratio: auto; flex: 1 1 0; min-height: 320px; }
-.plate--first .pic > div { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; }
+.plate--first .pic { container-type: size; background: radial-gradient(circle at center, rgba(23, 20, 15, .34) 0 .6px, transparent 1px) center / 7px 7px; }
+.plate--first .pic > div { position: absolute; inset: 0; display: grid; place-items: center; }
+.plate--first .pic > div > div { width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); background: var(--paper) url('/plates/paper-texture.webp') 0 0 / 1024px; }
 @media (max-width: 1180px) { .plates { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 860px) { .plates { grid-template-columns: repeat(2, minmax(0, 1fr)); } .plate { padding: 10px; } }
 @media (max-width: 560px) {
   .plate--first { grid-column: 1 / -1; grid-row: auto; padding: 10px 10px 14px; } .plate--first .pic { aspect-ratio: 1; flex: none; min-height: 0; } .plate--first .strip { height: 42px; }
-  .plate { padding: 8px 8px 12px; } .plate:not(.plate--first) .lv { display: none; } .plate:not(.plate--first) .facts { grid-column: 1 / -1; margin-top: 10px; } .plate:not(.plate--first) .plate-meta { grid-template-columns: minmax(0, 1fr); }
+  .plate { padding: 8px 8px 12px; } .plate:not(.plate--first) .lv { width: 26px; height: 62px; grid-row: 2; } .plate:not(.plate--first) .plate-meta { gap: 0 6px; } .plate:not(.plate--first) .plate-meta > div { grid-column: 1 / -1; } .plate:not(.plate--first) .facts { margin-top: 10px; font-size: 16px; }
   .plate .strip { height: 20px; } .plate h3 { font-size: 23px; }
   .sorts { gap: 2px 18px; } .sorts button { font-size: 18px; }
 }
@@ -204,3 +207,4 @@
 .lost h1 { font-family: var(--display); font-weight: 400; font-size: clamp(62px, 11.5vw, 210px); line-height: .86; letter-spacing: -.034em; margin: 0; max-width: 8em; }
 .lost .cv { position: absolute; z-index: -1; right: -12vw; bottom: -16vw; width: 78vw; aspect-ratio: 1; }
 .lost .cv canvas { width: 100%; height: 100%; }
+.coin-trade h2 { font-size: 46px; }

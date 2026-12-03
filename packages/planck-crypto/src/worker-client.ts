@@ -29,7 +29,7 @@ const TIMEOUT_MS: Record<WorkerOp, number> = {
 };
 
 /** First guess for a desktop, replaced by the real speed of this device after the first run. */
-const GUESS_MS = { slhKeygen: 700, slhSign: 5_000 };
+const GUESS_MS = { slhKeygen: 150, slhSign: 1_200 };
 /** Signing takes about this many times as long as keygen. Used until the first signature was measured. */
 const SIGN_PER_KEYGEN = GUESS_MS.slhSign / GUESS_MS.slhKeygen;
 const TICK_MS = 100;

@@ -5,6 +5,7 @@
 use litesvm::{types::TransactionMetadata, LiteSVM};
 use sha2::{Digest, Sha256};
 use solana_account::Account;
+use solana_clock::Clock;
 pub use solana_address::{address, Address};
 use solana_compute_budget_interface::ComputeBudgetInstruction;
 pub use solana_instruction::{AccountMeta, Instruction};
@@ -21,6 +22,11 @@ pub const T22: Address = address!("TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb")
 
 pub const SIG: usize = 2176;
 pub const CHUNK: usize = 726;
+/// Clock at the start of every test.
+pub const NOW: i64 = 1_790_000_000;
+pub const WEEK: i64 = 7 * 24 * 3600;
+/// Offset of the signature in a buffer account.
+pub const SIG_AT: usize = 192;
 
 pub mod err {
     pub const NOT_ACTIVE: u32 = 6000;
@@ -38,6 +44,9 @@ pub mod err {
     pub const NOTHING: u32 = 6012;
     pub const BELOW_RENT: u32 = 6013;
     pub const IN_USE: u32 = 6014;
+    pub const MISMATCH: u32 = 6015;
+    pub const TOO_EARLY: u32 = 6016;
+    pub const BAD_CLOCK: u32 = 6017;
     // Anchor
     pub const HAS_ONE: u32 = 2001;
     pub const SEEDS: u32 = 2006;
@@ -202,6 +211,9 @@ pub fn withdraw_token(executor: Address, vault: Address, payer: Address, o: &Ord
         r(tp), r(ATA_PROGRAM), r(SYSTEM),
     ], &[])
 }
+pub fn skip(executor: Address, vault: Address, payer: Address, next: &H) -> Instruction {
+    ix("skip", vec![s(executor), w(vault), w(buffer_pda(&vault, &payer)), w(payer), w(vault_pda(next))], &[])
+}
 pub fn forward_sol(executor: Address, vault: Address, next: &H) -> Instruction {
     ix("forward_sol", vec![s(executor), w(vault), w(vault_pda(next))], &[])
 }
@@ -276,18 +288,26 @@ impl World {
         let (me, stranger) = (Keypair::new(), Keypair::new());
         svm.airdrop(&me.pubkey(), 1_000_000_000_000).unwrap();
         svm.airdrop(&stranger.pubkey(), 1_000_000_000_000).unwrap();
-        World { svm, me, stranger }
+        let mut t = World { svm, me, stranger };
+        t.set_time(NOW);
+        t
+    }
+    pub fn set_time(&mut self, unix: i64) {
+        let mut c: Clock = self.svm.get_sysvar();
+        c.unix_timestamp = unix;
+        self.svm.set_sysvar(&c);
     }
 
     fn run(&mut self, ixs: &[Instruction], signers: &[&Keypair]) -> Result<TransactionMetadata, (String, Option<u32>)> {
         let mut all = vec![ComputeBudgetInstruction::set_compute_unit_limit(1_400_000)];
         all.extend_from_slice(ixs);
+        // A new blockhash each time, so equal transactions are not taken for duplicates.
+        self.svm.expire_blockhash();
         let tx = Transaction::new(
             signers,
             Message::new(&all, Some(&signers[0].pubkey())),
             self.svm.latest_blockhash(),
         );
-        self.svm.expire_blockhash();
         self.svm.send_transaction(tx).map_err(|e| {
             let text = format!("{:?}", e.err);
             let code = text.find("Custom(").map(|at| {

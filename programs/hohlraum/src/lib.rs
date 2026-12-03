@@ -21,6 +21,9 @@ declare_id!("Gw6x745AsjGqVZNej29oifea7tQ8AnNMj8gY1g2BxdXr");
 pub const VAULT_SEED: &[u8] = b"hohlraum";
 #[constant]
 pub const BUFFER_SEED: &[u8] = b"buffer";
+/// Seconds between the completion of a buffer and the moment its payment may be skipped.
+#[constant]
+pub const SKIP_DELAY: i64 = 7 * 24 * 3600;
 
 #[program]
 pub mod hohlraum {
@@ -63,22 +66,34 @@ pub mod hohlraum {
         Ok(())
     }
 
-    /// Writes part of the signature. The payer may overwrite, but may not leave a gap.
+    /// Appends part of the signature. Bytes on chain never change: they are the public record that
+    /// this vault has signed. Writing the same bytes again is allowed, so retries are safe.
     pub fn write_chunk(ctx: Context<WriteChunk>, offset: u16, bytes: Vec<u8>) -> Result<()> {
         let mut b = ctx.accounts.buffer.load_mut()?;
         let start = offset as usize;
         let end = start + bytes.len();
-        require!(start <= b.written as usize, HohlraumError::Gap);
+        let written = b.written as usize;
+        require!(start <= written, HohlraumError::Gap);
         require!(end <= wots::PAYLOAD_LEN, HohlraumError::TooLong);
-        b.sig[start..end].copy_from_slice(&bytes);
-        b.written = b.written.max(end as u16);
+        let same = end.min(written) - start;
+        require!(b.sig[start..start + same] == bytes[..same], HohlraumError::Mismatch);
+        if end > written {
+            b.sig[written..end].copy_from_slice(&bytes[same..]);
+            b.written = end as u16;
+            if end == wots::PAYLOAD_LEN {
+                // Happens once. Zero means "not complete", so the clock must be past it.
+                let now = Clock::get()?.unix_timestamp;
+                require!(now > 0, HohlraumError::BadClock);
+                b.completed_at = now;
+            }
+        }
         Ok(())
     }
 
     /// Pays `amount` lamports to the recipient and the rest to the next vault. Any signer may call it.
     pub fn withdraw_sol(ctx: Context<WithdrawSol>) -> Result<()> {
         let a = ctx.accounts;
-        let order = authorize(&mut a.vault, &a.buffer, Pubkey::default())?;
+        let order = authorize(&mut a.vault, &a.buffer, Some(Pubkey::default()))?;
         require_keys_eq!(a.recipient.key(), order.recipient, HohlraumError::BadRecipient);
         require_keys_eq!(a.next_vault.key(), vault_address(&order.next), HohlraumError::BadNext);
 
@@ -93,7 +108,7 @@ pub mod hohlraum {
         ctx: Context<'_, '_, '_, 'info, WithdrawToken<'info>>,
     ) -> Result<()> {
         let a = ctx.accounts;
-        let order = authorize(&mut a.vault, &a.buffer, a.mint.key())?;
+        let order = authorize(&mut a.vault, &a.buffer, Some(a.mint.key()))?;
         require_keys_eq!(a.recipient.key(), order.recipient, HohlraumError::BadRecipient);
         require_keys_eq!(a.next_vault.key(), vault_address(&order.next), HohlraumError::BadNext);
         // Store the tombstone before the first CPI.
@@ -126,6 +141,22 @@ pub mod hohlraum {
                 tokens.transfer(&a.next_ata, rest)?;
             }
         }
+        sweep_sol(&a.vault.to_account_info(), &a.next_vault)
+    }
+
+    /// Gives up on a signed payment that could not be made for SKIP_DELAY seconds, for example
+    /// because the token is frozen. Nobody is paid. The vault becomes a tombstone and everything
+    /// in it can move on to the signed next vault. Any signer may call it. The delay protects
+    /// payments that do work: anyone can execute those first.
+    pub fn skip(ctx: Context<Skip>) -> Result<()> {
+        let a = ctx.accounts;
+        let completed_at = a.buffer.load()?.completed_at;
+        require!(completed_at > 0, HohlraumError::Incomplete);
+        let ready_at = completed_at.checked_add(SKIP_DELAY).ok_or(HohlraumError::TooEarly)?;
+        require!(Clock::get()?.unix_timestamp >= ready_at, HohlraumError::TooEarly);
+
+        let order = authorize(&mut a.vault, &a.buffer, None)?;
+        require_keys_eq!(a.next_vault.key(), vault_address(&order.next), HohlraumError::BadNext);
         sweep_sol(&a.vault.to_account_info(), &a.next_vault)
     }
 
@@ -184,16 +215,19 @@ struct Order {
 }
 
 /// The only gate. Checks the signature against the buffer and turns the vault into a tombstone.
-/// `mint` is what the caller is about to move; it must be the mint that was signed.
+/// `mint` is what the caller is about to pay out; it must be the mint that was signed.
+/// Only `skip`, which pays nothing out, passes None.
 fn authorize(
     vault: &mut Account<Vault>,
     buffer: &AccountLoader<Buffer>,
-    mint: Pubkey,
+    mint: Option<Pubkey>,
 ) -> Result<Order> {
     require!(vault.state == VaultState::Active, HohlraumError::NotActive);
     let b = buffer.load()?;
     require!(b.written as usize == wots::PAYLOAD_LEN, HohlraumError::Incomplete);
-    require_keys_eq!(b.mint, mint, HohlraumError::WrongMint);
+    if let Some(mint) = mint {
+        require_keys_eq!(b.mint, mint, HohlraumError::WrongMint);
+    }
 
     let digest = wots::withdraw_digest(
         &crate::ID.to_bytes(),
@@ -325,6 +359,8 @@ pub struct Buffer {
     pub mint: Pubkey,
     pub next: [u8; 32],
     pub amount: u64,
+    /// Unix time at which the last byte was written. Zero until then, never changed afterwards.
+    pub completed_at: i64,
     pub written: u16,
     pub bump: u8,
     pub _pad: [u8; 5],
@@ -419,6 +455,22 @@ pub struct WithdrawToken<'info> {
 }
 
 #[derive(Accounts)]
+pub struct Skip<'info> {
+    #[account(mut)]
+    pub executor: Signer<'info>,
+    #[account(mut, seeds = [VAULT_SEED, &vault.vault_id], bump = vault.bump)]
+    pub vault: Account<'info, Vault>,
+    #[account(mut, close = payer, has_one = vault, has_one = payer)]
+    pub buffer: AccountLoader<'info, Buffer>,
+    /// CHECK: must equal buffer.payer; only receives the buffer rent.
+    #[account(mut)]
+    pub payer: UncheckedAccount<'info>,
+    /// CHECK: compared with the PDA of the signed next vault id in the handler.
+    #[account(mut)]
+    pub next_vault: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
 pub struct ForwardSol<'info> {
     #[account(mut)]
     pub executor: Signer<'info>,
@@ -502,4 +554,10 @@ pub enum HohlraumError {
     BelowRent,
     #[msg("The buffer holds signature bytes and its vault is still active")]
     BufferInUse,
+    #[msg("Bytes that are already written cannot be changed")]
+    Mismatch,
+    #[msg("The payment can be skipped 7 days after the buffer was completed")]
+    TooEarly,
+    #[msg("The cluster clock is not set")]
+    BadClock,
 }

@@ -1,5 +1,5 @@
 'use client';
-import { diffractionPainter, type DiffractionOptions } from './diffraction';
+import { diffractionPainter, type DiffractionOptions } from './paint/diffraction';
 import { usePainter } from './react';
 
 /** Ornament: decorative, hidden from assistive technology. */

@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, type RefObject } from 'react';
-import { mountCanvas, type Mounted, type Painter } from './canvas';
+import { mountCanvas, type Mounted, type Painter } from './paint/canvas';
 
 /** Mounts a painter once. Every React render asks it for a new frame, so painters read live props through a ref. */
 export function usePainter(make: () => Painter, maxDpr?: number): RefObject<HTMLCanvasElement | null> {

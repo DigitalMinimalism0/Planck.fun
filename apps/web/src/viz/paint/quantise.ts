@@ -16,6 +16,6 @@ export function quantiseWord(canvas: HTMLCanvasElement, el: HTMLElement, text: s
   for (let y = 0; y < h; y += cell) for (let x = 0; x < w; x += cell) {
     let sum = 0, n = 0;
     for (let yy = y; yy < Math.min(h, y + cell); yy += s) for (let xx = x; xx < Math.min(w, x + cell); xx += s) { sum += d[(yy * w + xx) * 4 + 3]; n++; }
-    if (n && sum / n > 108) c.fillRect(x, y, cell, cell);
+    if (n && sum / n > 96) c.fillRect(x, y, cell, cell);
   }
 }

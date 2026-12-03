@@ -41,3 +41,33 @@ buffer blocked signing, a stranger could freeze a vault for the price of some re
    same params → resume, different → refuse (the user may cancel it with cancel_buffer if written == 0).
 4. Every other buffer is noise and is ignored.
 Computing a candidate signature locally to compare it is not publishing it; it must never leave the function.
+
+Evidence is ranked, so that a copied signature cannot replace the real one (see `decideSigning`):
+a complete valid signature on chain > our signature bytes in our own wallet's buffer > rules 2 and 3 for the rest.
+Two additions to the rules above, both on the safe side:
+
+- A complete valid signature for other parameters refuses even against the journal. Strangers cannot make one.
+- A buffer that shows our `pub` but matches nothing we can rebuild refuses when there is no better evidence.
+  `pub` is secret until a signature leaves the signer, so this can only happen after we signed something.
+
+## signWithdraw: what the web app must do
+
+- Order: `decideSigning` → open our own buffer on chain → `signWithdraw` → write chunks → withdraw.
+  Open the buffer first. If the journal and the page memory are both lost after signing, the buffer is the only trace.
+  Do not cancel a buffer after its signature was returned.
+- `commit(entry)` is insert-if-absent in one IndexedDB transaction and returns the stored entry. Never overwrite.
+- `readJournal()` reads the entry of this vault from IndexedDB each time, not from a cache.
+- Pass every buffer of the vault, from any payer, with the full 2176-byte `sig`. Other shapes throw.
+- Journal text: `vaultId`, `digest`, `next` in hex. `recipient`, `mint` in base58. `amount` in decimal.
+- `pending` of a refusal can come from chain data. Show the recipient and ask before continuing with it.
+
+## Worker
+
+`createPlanckWorker(() => new Worker(new URL('@planck/crypto/worker', import.meta.url), { type: 'module' }))` from
+`@planck/crypto/worker-client`: slhKeygen, slhSign, slhVerify, sealEntropy, openSealed, terminate. Vault signing stays on
+the main thread (about 1 ms); `signWithdraw` awaits `onProgress` once per chain. `@planck/crypto/wots` has the raw signer
+for vectors and tests only.
+
+Other exports: `cidV1Raw`, `verifyRawCid`, `spectralLines`, `journalEntry`, and the errors `WrongPassword`, `BadSealedKey`,
+`BadPhrase`, `SigningRefused`, `JournalError`, `WorkerTimeout`, `WorkerStopped`.
+`verifyPlanckProof` works offline. It does not fetch the registration: run `verifyRegistration` on it as well.

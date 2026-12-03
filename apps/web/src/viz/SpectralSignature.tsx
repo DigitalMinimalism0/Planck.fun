@@ -1,6 +1,6 @@
 'use client';
 import type { SpectralLine } from '@planck/crypto';
-import { signaturePainter } from './signature';
+import { signaturePainter } from './paint/signature';
 import { useLive, usePainter } from './react';
 
 /** Lines are computed on the server (or lazily on /emit), so this file never pulls in the crypto package. */

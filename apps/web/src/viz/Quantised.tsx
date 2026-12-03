@@ -1,9 +1,9 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { quantiseWord } from './quantise';
+import { quantiseWord } from './paint/quantise';
 
 /** One word of a headline resolves into whole squares, in a few mechanical steps. The real text stays in place. */
-export function Quantised({ children, ratio = 14 }: { children: string; ratio?: number }) {
+export function Quantised({ children, ratio = 25 }: { children: string; ratio?: number }) {
   const box = useRef<HTMLSpanElement>(null), word = useRef<HTMLSpanElement>(null), cv = useRef<HTMLCanvasElement>(null);
   const [on, setOn] = useState(false);
   useEffect(() => {

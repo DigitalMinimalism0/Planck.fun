@@ -10,4 +10,5 @@ command -v solana >/dev/null || sh -c "$(curl -sSfL https://release.anza.xyz/sta
 command -v avm >/dev/null || cargo install --git https://github.com/coral-xyz/anchor avm --tag v0.32.1 --locked
 [ -x "$HOME/.avm/bin/anchor-0.32.1" ] || avm install 0.32.1 || cargo install --git https://github.com/coral-xyz/anchor anchor-cli --tag v0.32.1 --locked
 avm use 0.32.1 || true
+command -v solana-verify >/dev/null || cargo install solana-verify --locked
 rustc -V; solana --version; cargo-build-sbf --version; anchor --version || true

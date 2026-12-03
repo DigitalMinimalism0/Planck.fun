@@ -2,7 +2,7 @@ import { BAYER8, fontOf, type Painter } from './canvas';
 import { planck, rayleighJeans, wavelengthToRGB, wienPeak } from './spectrum';
 
 export const T_MIN = 2500, T_MAX = 9500;
-const LO = 90, HI = 2600;
+const LO = 90, HI = 2100;
 
 export interface BlackbodyState { target: number; shown: number; hover: boolean; onShown?: (T: number) => void }
 export interface BlackbodyPainter extends Painter { xToT(x: number, w: number): number }
@@ -45,14 +45,14 @@ export function blackbodyPainter(s: BlackbodyState): BlackbodyPainter {
           if (vis) { ctx.fillStyle = `rgba(${r},${g},${b},${0.45 + 0.55 * ((j + 1) / Math.max(1, n))})`; ctx.fillRect(x, y, cell - 1, cell - 1); }
           else {
             // invisible light: a Bayer screen that thins out away from the visible band
-            const far = nm < 378 ? (378 - nm) / 160 : (nm - 760) / 1300;
+            const far = nm < 378 ? (378 - nm) / 160 : (nm - 760) / 1100;
             if (BAYER8[j & 7][i & 7] < 0.74 - 0.62 * Math.min(1, far)) { ctx.fillStyle = 'rgba(236,229,211,.42)'; const q = small ? 1.4 : 2; ctx.fillRect(x + 1, y + 1, q, q); }
           }
         }
       }
 
       // the Wien locus, hairline
-      ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(236,229,211,.3)'; ctx.setLineDash([1, 4]); ctx.beginPath();
+      ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(236,229,211,.55)'; ctx.setLineDash([1, 4]); ctx.beginPath();
       for (let t = T_MIN; t <= T_MAX; t += 100) { const x = X(wienPeak(t)), y = y0 - ph * peakFrac(t); if (t === T_MIN) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
       ctx.stroke(); ctx.setLineDash([]);
 
@@ -72,7 +72,7 @@ export function blackbodyPainter(s: BlackbodyState): BlackbodyPainter {
       for (let nm = 100; nm <= HI; nm += 100) {
         const x = Math.round(X(nm)) + 0.5, M = nm % 500 === 0;
         ctx.strokeStyle = 'rgba(236,229,211,.5)'; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y0 + (M ? 9 : 5)); ctx.stroke();
-        if (M) { if (nm === 2500) { ctx.textAlign = 'right'; ctx.fillText(small ? '2500' : '2500 nm', w - 2, y0 + 14); } else ctx.fillText(String(nm), x, y0 + 14); }
+        if (M) { const t = nm === 2000 ? '2000 nm' : String(nm), half = ctx.measureText(t).width / 2; ctx.fillText(t, Math.min(x, w - half - 4), y0 + 14); }
       }
       ctx.font = `italic ${small ? 15 : 18}px ${fontOf(ctx.canvas, '--body')}`; ctx.textAlign = 'left'; ctx.fillStyle = '#E98A72';
       if (exitX) { const label = 'Rayleigh and Jeans', tw = ctx.measureText(label).width; ctx.fillText(label, Math.min(exitX + 14, w - tw - 4), 4); }

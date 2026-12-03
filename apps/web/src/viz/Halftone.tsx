@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { fieldFromDigest, fieldFromImage, halftonePainter, type Field } from './halftone';
+import { fieldFromDigest, fieldFromImage, halftonePainter, type Field } from './paint/halftone';
 import { usePainter } from './react';
 
 /** A coin image redrawn as dots of ink. Falls back to a plain greyscale image, then to a plate drawn from the digest. */
@@ -25,7 +25,7 @@ export function Halftone({ src, digest, n = 72, label }: { src: string; digest: 
     <div style={{ width: '100%', height: '100%', position: 'relative' }}>
       <canvas ref={ref} role="img" aria-label={label} className={state === 'dots' ? 'bleed' : undefined} style={{ width: '100%', height: '100%' }} hidden={state === 'img'} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {state === 'img' && <img src={src} alt={label} className="ink bleed" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+      {state === 'img' && <img src={src} alt={label} className="photo bleed" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
     </div>
   );
 }

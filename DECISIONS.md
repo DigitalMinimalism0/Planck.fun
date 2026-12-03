@@ -46,3 +46,10 @@ Each entry says what was done and why.
     `/measure` could not see that tokens are sealed. Opening it costs about 0.0014 SOL of rent.
 16. **`/measure` by `h1…` address needs a hint.** The address is a hash, so the chain cannot be searched for it. The
     site's index suggests a wallet, and that wallet is then checked on chain. Measuring a mint never asks the index.
+17. **A stuck vault has a way out (`skip`).** A vault signs once. If it signed a payment that can never succeed, such as
+    a hostile token that refuses to move, everything else in it would be stuck forever. So 7 days after a valid
+    signature is fully on chain, anyone may call `skip`: nothing is paid, and everything moves to the next vault that
+    the same signature names. Nobody can gain from it. Before signing, the app also does a dry run of token payments.
+18. **The signature buffer is append-only.** A retry may repeat the same bytes, but may not change them. The buffer is
+    the record that a vault has signed, so a stolen wallet must not be able to erase it. (This replaces the "may
+    overwrite" part of entry 2.)

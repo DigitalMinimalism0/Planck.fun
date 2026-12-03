@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useRef, useState } from 'react';
-import { blackbodyPainter, T_MAX, T_MIN, type BlackbodyPainter, type BlackbodyState } from './blackbody';
-import { wienPeak } from './spectrum';
+import { blackbodyPainter, T_MAX, T_MIN, type BlackbodyPainter, type BlackbodyState } from './paint/blackbody';
+import { wienPeak } from './paint/spectrum';
 import { Odometer } from './Odometer';
 import { usePainter } from './react';
 

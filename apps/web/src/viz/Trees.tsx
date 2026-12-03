@@ -1,6 +1,6 @@
 'use client';
-import { hypertreePainter } from './hypertree';
-import { wotsPainter } from './wots';
+import { hypertreePainter } from './paint/hypertree';
+import { wotsPainter } from './paint/wots';
 import { useLive, usePainter } from './react';
 
 /** SLH-DSA signing, fraction 0..1. */

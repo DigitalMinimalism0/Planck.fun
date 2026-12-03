@@ -23,7 +23,7 @@
   --quantum-ink: #17140F;
 }
 
-html { background-color: var(--paper); background-image: url('/plates/paper-texture.webp'); background-size: 1024px; background-blend-mode: multiply; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+html { background-color: var(--paper); background-image: url('/plates/paper-texture.webp'); background-size: 1024px; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 body { color: var(--ink); font-family: var(--body); font-size: 18px; line-height: 1.5; font-feature-settings: 'kern', 'liga', 'onum'; text-rendering: optimizeLegibility; overflow-x: clip; min-height: 100svh; display: flex; flex-direction: column; }
 @media (min-width: 900px) { body { font-size: 19.5px; } }
 main { flex: 1; min-width: 0; }

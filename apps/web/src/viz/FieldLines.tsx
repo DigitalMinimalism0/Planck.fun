@@ -1,4 +1,4 @@
-import { fieldLines, type Charge } from './field-lines';
+import { fieldLines, type Charge } from './paint/field-lines';
 
 /** Server-rendered ornament. Oxide lines between two charges, drawn by a slightly unsteady hand. */
 export function FieldLines({ charges = [{ x: 190, y: 200, q: 1 }, { x: 410, y: 200, q: -1 }], width = 600, height = 400, perCharge = 22, seed = 7, color = 'var(--oxide)', bodies = true, className }: {
