@@ -1,0 +1,26 @@
+node_modules/
+.next/
+dist/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# secrets: never commit
+.env
+.env.*
+!.env.example
+*keypair*.json
+*-deployer.json
+id.json
+*.pem
+target/
+test-ledger/
+.anchor/
+
+# scratch, screenshots, local db
+.tmp/
+.pgdata/
+test-results/
+playwright-report/
+.vercel/
+.DS_Store

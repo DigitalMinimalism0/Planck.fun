@@ -1,0 +1,21 @@
+{
+  "name": "@planck/crypto",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": { ".": "./src/index.ts", "./worker": "./src/worker.ts", "./vectors/*": "./vectors/*" },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "vectors": "tsx scripts/gen-vectors.ts"
+  },
+  "dependencies": {
+    "@noble/hashes": "^2.4.0",
+    "@noble/post-quantum": "^0.7.1",
+    "@scure/base": "^2.4.0",
+    "@scure/bip39": "^2.4.0"
+  },
+  "devDependencies": { "@types/node": "^22", "tsx": "^4.23.15", "typescript": "^5.9.0", "vitest": "^5.1.2" }
+}

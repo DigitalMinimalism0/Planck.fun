@@ -1,0 +1,24 @@
+{
+  "name": "planck-fun",
+  "private": true,
+  "packageManager": "pnpm@10.15.1",
+  "engines": { "node": ">=20.19" },
+  "scripts": {
+    "web:dev": "pnpm --filter web dev",
+    "web:build": "pnpm --filter web build",
+    "test": "pnpm -r test",
+    "program:build": "tsx scripts/program.ts build",
+    "program:test": "tsx scripts/program.ts test",
+    "program:deploy": "tsx scripts/program.ts deploy",
+    "program:verify": "tsx scripts/program.ts verify",
+    "program:finalize": "tsx scripts/program.ts finalize",
+    "db:migrate": "pnpm --filter web db:migrate",
+    "assets:gen": "tsx scripts/gen-assets.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "sharp": "^0.35.6",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.0"
+  }
+}
