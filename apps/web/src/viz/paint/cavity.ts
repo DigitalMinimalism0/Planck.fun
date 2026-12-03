@@ -28,7 +28,7 @@ export function cavityPainter(get: () => { T: number; sealed: boolean; count?: n
         if (d > R && d < Ro && Math.abs(an) > AP * (1 - (0.35 * (d - R)) / (Ro - R))) { const u = (d - R) / (Ro - R), light = 0.5 + 0.5 * Math.cos(an + 2.2); v = 0.16 + 0.5 * light * (1 - Math.abs(u - 0.4)) + 0.3 * Math.pow(u, 6); }
         else if (d <= R) v = 0.03 + 0.1 * Math.pow(d / R, 9);
         else if (d >= Ro) v = 0.1 * Math.exp(-(d - Ro) / (R * 0.14));
-        if (rr() < v) { const i = (y * gw + x) * 4; im.data[i] = 236; im.data[i + 1] = 229; im.data[i + 2] = 211; im.data[i + 3] = 150 + rr() * 80; }
+        if (rr() < v) { const i = (y * gw + x) * 4; im.data[i] = 190; im.data[i + 1] = 208; im.data[i + 2] = 255; im.data[i + 3] = 150 + rr() * 80; }
       }
       b.putImageData(im, 0, 0);
     },
@@ -43,12 +43,12 @@ export function cavityPainter(get: () => { T: number; sealed: boolean; count?: n
       g.addColorStop(0, `rgba(${cr},${cg},${cb},.13)`); g.addColorStop(1, `rgba(${cr},${cg},${cb},.02)`);
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
       // hard geometry over soft matter
-      ctx.strokeStyle = 'rgba(236,229,211,.85)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, R, AP, 6.2832 - AP); ctx.stroke();
-      ctx.strokeStyle = 'rgba(236,229,211,.45)'; ctx.lineWidth = 0.8;
+      ctx.strokeStyle = 'rgba(226,234,250,.85)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, R, AP, 6.2832 - AP); ctx.stroke();
+      ctx.strokeStyle = 'rgba(226,234,250,.45)'; ctx.lineWidth = 0.8;
       ctx.beginPath(); ctx.ellipse(cx, cy, R, R * 0.23, 0, 0, 7); ctx.stroke();
       ctx.beginPath(); ctx.ellipse(cx, cy, R * 0.23, R, 0, 0, 7); ctx.stroke();
       ctx.setLineDash([2, 5]); ctx.beginPath(); ctx.moveTo(cx - R * 1.35, cy); ctx.lineTo(cx + R * 1.6, cy); ctx.stroke(); ctx.setLineDash([]);
-      if (sealed) { ctx.strokeStyle = '#E2674A'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, R * 1.1, -AP * 0.8, AP * 0.8); ctx.stroke(); }
+      if (sealed) { ctx.strokeStyle = '#4F86FF'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, R * 1.1, -AP * 0.8, AP * 0.8); ctx.stroke(); }
 
       const warm = f.reduced && ps[0]?.trail.length === 0, steps = warm ? 260 : 1, sp = f.reduced ? 0 : R * 0.00075 * f.dt;
       ctx.globalCompositeOperation = 'lighter';

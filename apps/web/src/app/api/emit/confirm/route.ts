@@ -35,7 +35,7 @@ export const POST = handler(async (req) => {
   if (!signers.includes(c.creator) || !signers.includes(c.mint)) bad('The creator did not sign this transaction.');
 
   const cid = cidOf(c.uri);
-  if (!cid) bad('The metadata address is not IPFS.');
+  if (!cid) bad('The metadata address has no CID.');
   const meta = (await fetchCidJson(cid!)) as Record<string, any>;
   const proof = meta?.planck as PlanckProof;
   const input = { creator: new PublicKey(c.creator).toBytes(), mint: new PublicKey(c.mint).toBytes(), name: c.name, symbol: c.symbol, image: String(meta?.image ?? '') };
@@ -60,9 +60,11 @@ export const POST = handler(async (req) => {
     vaultPda: vault, sealedAmount: vault ? sealed.toString() : null,
   };
   const d = await db();
-  const ins = d.insert(schema.coins).values(row);
-  // Confirming again may add the sealed state, never take it away.
-  if (vault) await ins.onConflictDoUpdate({ target: schema.coins.mint, set: { vaultPda: vault, sealedAmount: row.sealedAmount } });
-  else await ins.onConflictDoNothing();
+  // Confirming again may add the sealed state, never take it away. The platform index may have listed the coin first,
+  // without its proof, so the proven fields are written again.
+  const { mint: _, vaultPda: __, sealedAmount: ___, ...proven } = row;
+  await d.insert(schema.coins).values(row).onConflictDoUpdate({
+    target: schema.coins.mint, set: { ...proven, ...(vault ? { vaultPda: vault, sealedAmount: row.sealedAmount } : {}) },
+  });
   return NextResponse.json({ mint: c.mint, sealed: vault !== null });
 });

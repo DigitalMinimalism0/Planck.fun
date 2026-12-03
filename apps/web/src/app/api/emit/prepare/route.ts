@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { PublicKey } from '@solana/web3.js';
 import { emitDigest, fromHex, planckAddress, slhVerify, toHex, type PlanckProof } from '@planck/crypto';
 import { bad, handler, rateLimit, readJson } from '@/lib/server/http';
-import { pin } from '@/lib/server/ipfs';
+import { imageUri, metadataUri, pin } from '@/lib/server/ipfs';
 import { parse, prepareSchema } from '@/lib/server/validate';
 import { platformFee } from '@/lib/server/env';
 import { publicConfig } from '@/lib/config';
@@ -14,7 +14,7 @@ export const maxDuration = 60;
 export const POST = handler(async (req) => {
   rateLimit(req, 'prepare', 10);
   const b = parse(prepareSchema, await readJson(req));
-  const image = `ipfs://${b.imageCid}`;
+  const image = imageUri(b.imageCid);
   const digest = emitDigest({ creator: new PublicKey(b.creator).toBytes(), mint: new PublicKey(b.mint).toBytes(), name: b.name, symbol: b.symbol, image });
   const pk = fromHex(b.slhPk);
   if (!slhVerify(fromHex(b.sig), digest, pk)) bad('The SLH-DSA signature does not match.');
@@ -30,5 +30,5 @@ export const POST = handler(async (req) => {
   };
   const cid = await pin(new TextEncoder().encode(JSON.stringify(metadata)), 'metadata.json', 'application/json');
   const fee = platformFee();
-  return NextResponse.json({ metadataUri: `https://ipfs.io/ipfs/${cid}`, platformFeeLamports: fee.lamports, treasury: fee.treasury });
+  return NextResponse.json({ metadataUri: metadataUri(cid), platformFeeLamports: fee.lamports, treasury: fee.treasury });
 });

@@ -1,28 +1,26 @@
 # Design direction
 
-Read with the brief (section 8). Reference images: `design-references/`. Look at all nine before drawing anything.
+References: `design-references/`. The first design is kept under the git tag `first-design`.
 
-## What the references say
-- Field lines: a dipole drawn in a shaky ink line on woven paper; electric field lines in **oxide red** on grey-green paper.
-- Diffraction: an X-ray ring photograph, all grain, dark arcs around a white centre; a cropped ring with a tiny mark in it.
-- Toroid: a grey grain-shaded solid with crisp thin ellipses over it. Soft photo + hard line.
-- Halftone: images rebuilt from dots or from small characters; the dot grid keeps going, faintly, across the empty space.
-- Poster type: huge type, partly pixel-stepped, crossing the picture. Lots of empty space.
+## The look
+**Grainy photographs of quantum objects, hairlines, and very large quiet serif type, printed on cool silver paper.**
 
-So the signature look is: **grainy halftone matter + hairline geometry + very large quiet serif type.** Colour stays
-paper, ink and one touch of oxide. The blues in the references are not our palette; their *method* is.
+- Paper `#DEE2E6` with a real paper texture and moving film grain. Ink `#0B0D12`. One accent: electric blue `#0F3FE0`.
+- Black panels (`#08090C`) hold the spectrum colours. One cobalt halftone poster closes the home page and is the link picture.
+- Type: Instrument Serif for headings, coin names and big numbers. Host Grotesk for everything people read or press.
+  JetBrains Mono for addresses.
+- Pictures are black ink multiplied onto the paper: wave rings (home), cavity (vault), three steps, electron cloud (404).
+  Nine dot drawings serve as icons. All are made by `pnpm assets:gen`, with the prompts in `scripts/gen-assets.ts`.
+- Coin images are redrawn as halftone dots. The real image appears on hover.
+- Square corners, 1 px lines, double rules. No shadows, no gradient buttons, no glow.
+- No widely spaced capital labels in corners.
 
-## Rules
-- One idea per screen. Delete what can be deleted. Big empty paper is a feature.
-- No cards with rounded corners and shadows. No gradient buttons. No icon-in-a-circle feature rows. No glow.
-- Grids are printed plates: hairlines, double rules, plate numbers ("Taf. II"), figure captions ("Fig. 3 — …").
-- Mono margin notes exist, but few, small, and in the actual margin beside what they annotate. The owner dislikes
-  widely-spaced uppercase mono labels scattered in corners; do not use them as decoration.
-- Display type is Instrument Serif, often italic, very large (clamp up to ~11vw). Body EB Garamond ≥ 18px. Data JetBrains Mono.
-- Blackletter (UnifrakturCook) at most 5 times on the whole site.
-- Images: greyscale, high contrast, multiply paper. Coin images are re-drawn as halftone dots on canvas (ink on paper).
-- Motion is slow and mechanical: odometer digits, ink bleeding in (opacity + blur + slight threshold), stepped levels. Nothing bounces.
-- prefers-reduced-motion: everything static but complete.
-- Dark "darkroom" sections (#0F0E0C) hold the real spectral colour: spectra glow there and nowhere else.
-- Text contrast ≥ 4.5:1. Oxide on paper is for large text, rules and marks only where contrast holds.
-- Copy: literary, restrained, cold-academic English. See brief 8.4. No hype words, no emoji, no exclamation marks.
+## Use comes first
+- It is a launchpad for everybody. Clear sections: Coins, Vault, Verify, How it works, and one button "Launch a coin".
+- Plain words. "Quantum key", not "Planck key"; "Verify", not "Measure". Physics words live in pictures, not in buttons.
+- One thing at a time: launching has three steps, the key has three steps.
+- Every screen says what to do next. Errors say what happened and what to do.
+
+## Always
+- `prefers-reduced-motion`: static but complete. Text contrast at least 4.5:1.
+- Lighthouse on a phone: 90 or more for performance and accessibility on every page.

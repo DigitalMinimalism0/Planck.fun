@@ -17,8 +17,15 @@ Keep the file outside this folder. On Windows, make it inside WSL:
 wsl -d Ubuntu-24.04 -u root -- bash -lc "mkdir -p ~/.config/solana && ~/.local/share/solana/install/active_release/bin/solana-keygen new -o ~/.config/solana/planck-deployer.json"
 ```
 
-Write down the recovery words it prints. Send about 3 SOL to the address it prints. The exact need is shown by the
-deploy command before it does anything.
+Write down the recovery words it prints. If the wallet exists already, import its key instead. The key goes into a hidden
+prompt and is never printed:
+
+```powershell
+pwsh -NoProfile -File scripts/import-deployer.ps1
+```
+
+Send about 1.5 SOL to the address. The deposit for this program is about 1.17 SOL, and the deploy command shows the exact
+need before it does anything.
 
 In the project's `.env` file (it is ignored by git) set:
 
@@ -56,6 +63,14 @@ It prints the program size, the rent, and your balance, then deploys and writes 
 pnpm program:deploy --yes-mainnet
 ```
 
+Use a paid RPC. The public one refuses most of the many small transactions (error 429, "Max retries exceeded"). The command
+takes `RPC_URL`, then `HELIUS_API_KEY`, then `SOLANA_RPC_URL`, and prints which host it uses. If a deploy stops half way,
+this closes what it left behind and returns the SOL:
+
+```powershell
+pnpm program:reclaim --yes-mainnet
+```
+
 ## 3. Verify the build
 
 ```powershell
@@ -81,13 +96,16 @@ pnpm program:finalize --i-understand-this-is-irreversible
 
 ## 6. Vercel
 
-1. Push this folder to a **private or public** GitHub repository. Check `git status` first: no `.env`, no keypair file.
-2. In Vercel, import the repository. Set **Root Directory** to `apps/web`. Keep "Include files outside the root directory" on.
+1. Do not push this folder's git history: it holds reference images that belong to other people. Update
+   https://github.com/PlanckFun/Planck.fun from a fresh clone instead: copy the project files in, without
+   `design-references/`, the loose `.jpg` files, `brand/`, `promo/` and `.claude/`. Check `git status`: no `.env`, no keypair
+   file. Never force-push, because `/annalen` links to a fixed commit.
+2. In Vercel, import the repository, or run `vercel deploy --prod` from a clean copy. Set **Root Directory** to `apps/web`. Keep "Include files outside the root directory" on.
 3. Set these variables. Nothing here is a private key.
 
 | Name | Value |
 |---|---|
-| `NEXT_PUBLIC_SITE_URL` | `https://planck.fun` |
+| `NEXT_PUBLIC_SITE_URL` | `https://www.planck.fun` (the address the site answers on, no slash at the end) |
 | `RPC_URL` | Your Helius URL. Stays on the server. |
 | `NEXT_PUBLIC_RPC_URL` | Leave empty. The site then uses its own `/api/rpc`, which hides the key. If you set it, use a key limited to your domain. |
 | `NEXT_PUBLIC_HOHLRAUM_PROGRAM_ID` | Printed by the deploy command |
@@ -95,33 +113,34 @@ pnpm program:finalize --i-understand-this-is-irreversible
 | `PLATFORM_FEE_SOL` | `0`, or the fee in SOL |
 | `NEXT_PUBLIC_AUDITED` | `false` until there is an audit |
 | `DATABASE_URL` | Postgres URL (Neon or Supabase, pooled) |
-| `PINATA_JWT` | Pinata JWT that may pin files |
-| `NEXT_PUBLIC_PINATA_GATEWAY` | Your Pinata gateway domain |
+| `BLOB_READ_WRITE_TOKEN` | Set by Vercel when you add a Blob store. Coin images and metadata are kept there. |
+| `PINATA_JWT` | Optional. With it, files go to IPFS through Pinata instead of the Blob store. |
+| `NEXT_PUBLIC_PINATA_GATEWAY` | Optional, only with Pinata: your gateway domain |
 | `NEXT_PUBLIC_PUMP_ALT` | Optional, see DECISIONS.md entry 7 |
 
 The fee and all `NEXT_PUBLIC_` values are fixed at build time. Redeploy after changing them.
 
 ## 7. Domain
 
-In Vercel, add `planck.fun` under Domains. At your DNS provider set the records Vercel shows (usually an `A` record for
+In Vercel, add `planck.fun` and `www.planck.fun` under Domains. The bare domain redirects to `www`. At your DNS provider set the records Vercel shows (usually an `A` record for
 the bare domain and a `CNAME` for `www`). Wait until Vercel shows the domain as valid.
 
 ## 8. Database
 
-Run once, with the production database. This is the only place the URL is needed on your machine:
+Run after every new file in `apps/web/drizzle`, before the site that needs it goes live. This is the only place the URL is needed on your machine:
 
 ```powershell
-$env:DATABASE_URL = "<your url>"; pnpm db:migrate
+$env:DATABASE_URL = Read-Host -MaskInput "DATABASE_URL"; pnpm db:migrate
 ```
 
 ## 9. Smoke test on the live site
 
 - [ ] `/`, `/emit`, `/hohlraum`, `/measure`, `/annalen` load, on a phone too
 - [ ] The banner "This program has not been audited." is visible on `/hohlraum`
-- [ ] Create a Planck key, write down the words, pass the three-word check
-- [ ] Register: one memo transaction appears on Solscan
-- [ ] Emit a test coin with a small dev buy sealed in the Hohlraum. On pump.fun the creator is **your** wallet
-- [ ] `/measure` with that mint: every line is ok
+- [ ] Vault: create a quantum key, save the 24 words, pass the three-word check
+- [ ] "Link now": one memo transaction appears on Solscan
+- [ ] Launch a test coin with a small first buy locked in the vault. On pump.fun the creator is **your** wallet
+- [ ] Verify that mint: the result is "Verified"
 - [ ] Buy and sell a small amount on the coin page
 - [ ] Withdraw SOL, then the token. The old vault is a tombstone, the new one holds the rest
 - [ ] Lock and import the key again from the 24 words in a private window: the same `h1…` address appears

@@ -39,31 +39,31 @@ export function useEmit() {
     const step = (p: EmitProgress) => { stage = p; set(p); };
     try {
       const s = secrets();
-      if (!s) throw new Error('Unlock your Planck key first.');
+      if (!s) throw new Error('Unlock your quantum key first.');
       if (!publicKey || !signAllTransactions) throw new Error('Connect a wallet first.');
       if (!form.image) throw new Error('Choose an image.');
       const devBuy = lamportsOf(form.devBuySol);
-      if (devBuy === null) throw new Error('The dev buy is not a plain number of SOL.');
+      if (devBuy === null) throw new Error('The first buy is not a plain number of SOL.');
       const seal = form.seal && devBuy > 0n;
-      if (seal && !publicConfig.programId) throw new Error('The Hohlraum program is not configured on this site.');
+      if (seal && !publicConfig.programId) throw new Error('The vault program is not set up on this site.');
       const name = form.name.trim(), symbol = form.symbol.trim();
 
-      step({ stage: 'uploading', message: 'Pinning the image to IPFS.' });
+      step({ stage: 'uploading', message: 'Uploading the image.' });
       const fd = new FormData();
       fd.append('image', form.image);
       const up = await post<{ cid: string; image: string }>('/api/emit/image', fd);
 
-      step({ stage: 'registering', message: 'Checking the registration of your Planck key.' });
+      step({ stage: 'registering', message: 'Linking your quantum key to this wallet.' });
       const { cid: registration, memoIx } = await reg.prepare(s, publicKey);
 
       const mint = Keypair.generate();
       const digest = emitDigest({ creator: publicKey.toBytes(), mint: mint.publicKey.toBytes(), name, symbol, image: up.image });
-      step({ stage: 'signing', message: 'Signing with SLH-DSA. Measuring…', fraction: 0 });
+      step({ stage: 'signing', message: 'Your quantum key is signing the coin.', fraction: 0 });
       const sig = await planckWorker().slhSign(digest, s.slh.secretKey, (p) => {
-        if (p.stage === 'slh-sign') step({ stage: 'signing', message: 'Signing with SLH-DSA. Measuring…', fraction: p.fraction });
+        if (p.stage === 'slh-sign') step({ stage: 'signing', message: 'Your quantum key is signing the coin.', fraction: p.fraction });
       });
 
-      step({ stage: 'pinning', message: 'Pinning the proof to IPFS.' });
+      step({ stage: 'pinning', message: 'Saving the proof.' });
       const prep = await post<{ metadataUri: string; platformFeeLamports: number; treasury: string | null }>('/api/emit/prepare', {
         mint: mint.publicKey.toBase58(), creator: publicKey.toBase58(), name, symbol, description: form.description.trim(), twitter: form.twitter.trim(),
         imageCid: up.cid, registration, slhPk: toHex(s.slh.publicKey), sig: toHex(sig),
@@ -123,7 +123,7 @@ export function useEmit() {
         if (built.every(Boolean)) { txs = built as VersionedTransaction[]; break; }
       }
       if (!txs) throw new Error('The transaction is too large. Shorten the name or the ticker.');
-      const memoTx = memoIx ? buildTx(publicKey, bh.blockhash, [...budget(60_000, price), memoIx])! : null;
+      const memoTx = memoIx ? buildTx(publicKey, bh.blockhash, [...budget(200_000, price), memoIx])! : null;
 
       txs[0].sign([mint]); // mint key first, wallet second
       step({ stage: 'wallet', message: 'Approve in your wallet.' });
@@ -137,12 +137,12 @@ export function useEmit() {
         reg.markRegistered(registration);
       }
       const mintText = mint.publicKey.toBase58();
-      step({ stage: 'sending', message: 'Emitting.', mint: mintText });
+      step({ stage: 'sending', message: 'Creating the coin.', mint: mintText });
       const signature = await sendAndConfirm(c, creates[0], bh.lastValidBlockHeight);
       let last: string | undefined, lateError: string | undefined;
       const rest = creates.slice(1);
       for (let i = 0; i < rest.length; i++) {
-        step({ stage: 'sealing', message: i === rest.length - 1 && seal ? 'Sealing the tokens in the Hohlraum.' : 'Buying.', mint: mintText, signature });
+        step({ stage: 'sealing', message: i === rest.length - 1 && seal ? 'Locking the tokens in your vault.' : 'Buying.', mint: mintText, signature });
         try { last = await sendAndConfirm(c, rest[i], bh.lastValidBlockHeight); } catch (e) { lateError = readable(e); break; }
       }
 

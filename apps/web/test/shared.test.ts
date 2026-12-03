@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { Keypair, PublicKey, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
 import { cidOf } from '@/lib/config';
 import { rawOf, textOf } from '@/lib/client/units';
-import { findCreateV2, PUMP_PROGRAM } from '@/lib/shared/pump';
+import bs58 from 'bs58';
+import { findCreates, findCreateV2, PUMP_PROGRAM } from '@/lib/shared/pump';
 import { scanRegistration } from '@/lib/shared/registration-scan';
 import { registrationMemo } from '@planck/crypto';
 
@@ -39,6 +40,31 @@ describe('findCreateV2', () => {
     if (disc) expect([...ix.data.subarray(0, 8)]).toEqual(disc);
     const tx = new VersionedTransaction(new TransactionMessage({ payerKey: user, recentBlockhash: PublicKey.default.toBase58(), instructions: [ix] }).compileToV0Message());
     expect(findCreateV2(wrap(tx))).toEqual({ mint: mint.toBase58(), user: user.toBase58(), name: 'Wärme', symbol: 'ħ', uri: `https://ipfs.io/ipfs/${CID}`, creator: user.toBase58() });
+  });
+});
+
+describe('findCreates', () => {
+  const build = async (data: (b: Buffer) => Buffer = (b) => b) => {
+    const mint = Keypair.generate().publicKey, user = Keypair.generate().publicKey;
+    const ix = await P.PUMP_SDK.createV2Instruction({ mint, name: 'A', symbol: 'B', uri: 'https://x.example/m.json', creator: user, user, mayhemMode: false });
+    ix.data = data(ix.data);
+    const tx = new VersionedTransaction(new TransactionMessage({ payerKey: user, recentBlockhash: PublicKey.default.toBase58(), instructions: [ix] }).compileToV0Message());
+    return { w: wrap(tx), want: [{ mint: mint.toBase58(), name: 'A', symbol: 'B', uri: 'https://x.example/m.json', creator: user.toBase58() }] };
+  };
+  it('reads both create instructions', async () => {
+    const v2 = await build(), v1 = await build((b) => Buffer.concat([Buffer.from([24, 30, 200, 40, 5, 28, 7, 119]), b.subarray(8)]));
+    expect(findCreates(v2.w)).toEqual(v2.want);
+    expect(findCreates(v1.w)).toEqual(v1.want);
+  });
+  it('reads a create made by another program', async () => {
+    const { w, want } = await build(), ix = w.transaction.message.compiledInstructions[0];
+    w.meta.innerInstructions = [{ index: 0, instructions: [{ programIdIndex: ix.programIdIndex, accounts: ix.accountKeyIndexes, data: bs58.encode(ix.data) }] }];
+    w.transaction.message.compiledInstructions = [];
+    expect(findCreates(w)).toEqual(want);
+  });
+  it('ignores other and broken instructions', async () => {
+    expect(findCreates((await build((b) => Buffer.concat([Buffer.alloc(8), b.subarray(8)]))).w)).toEqual([]);
+    expect(findCreates((await build((b) => b.subarray(0, 20))).w)).toEqual([]);
   });
 });
 

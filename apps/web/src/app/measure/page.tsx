@@ -1,23 +1,28 @@
 import type { Metadata } from 'next';
+import { Dot } from '@/components/ui/Art';
+import { SpectrumTry } from '@/viz/SpectrumTry';
 import { MeasureDesk } from '@/components/measure/MeasureDesk';
 
-export const metadata: Metadata = { title: 'Measure', description: 'Check a coin or a Planck address in your own browser. Every step is printed.' };
+export const metadata: Metadata = { title: 'Verify a coin', description: 'Check the quantum signature of a coin in your own browser.' };
 
 export default function MeasurePage() {
   return (
-    <>
-      <header className="open"><h1>Measure</h1><span className="fraktur" lang="de">Messen</span></header>
-      <div className="measure">
-        <div>
-          <p className="lead" style={{ margin: '0 0 22px', maxWidth: '28em' }}>Enter a coin and your browser repeats the whole proof: the metadata, the digest, the signature, the key, the wallet behind it. Enter an h1 address to see who has claimed it.</p>
-          <MeasureDesk />
-        </div>
-        <figure style={{ margin: 0 }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/plates/plate-spectroscope-ink.webp" width={1200} height={1200} alt="Engraving of a prism spectroscope spreading a beam across a scale" className="bleed" loading="lazy" style={{ display: 'block', width: '124%', maxWidth: 'none', margin: '-18% -12% -14%' }} />
-          <figcaption className="figcap"><b>Fig. 4 —</b>A result that nobody else can repeat is only a report.</figcaption>
-        </figure>
+    <div className="wrap page">
+      <div className="page-head"><h1>Verify a coin</h1><p>Paste an address. Your browser reads the files and the chain, then checks the signature by itself.</p><Dot n="verify" size={264} /></div>
+      <div className="cols" style={{ marginTop: 0 }}>
+      <MeasureDesk />
+      <aside><section className="card" aria-labelledby="what">
+        <h2 id="what">What gets checked</h2>
+        <ul className="doc" style={{ margin: '10px 0 0', paddingLeft: '1.2em', listStyle: 'disc', maxWidth: 'none' }}>
+          <li>Is the coin real, and who created it?</li>
+          <li>Did a quantum-safe key sign exactly this name, ticker and image?</li>
+          <li>Is that key linked to the creator’s wallet, and was it linked first?</li>
+          <li>Are tokens of this coin locked in a vault?</li>
+        </ul>
+        <p className="dim small" style={{ margin: '12px 0 0' }}>A valid signature shows who approved the coin. It does not show that the coin is worth anything.</p>
+      </section></aside>
       </div>
-    </>
+      <div style={{ marginTop: 40 }}><SpectrumTry /></div>
+    </div>
   );
 }

@@ -46,17 +46,17 @@ export function blackbodyPainter(s: BlackbodyState): BlackbodyPainter {
           else {
             // invisible light: a Bayer screen that thins out away from the visible band
             const far = nm < 378 ? (378 - nm) / 160 : (nm - 760) / 1100;
-            if (BAYER8[j & 7][i & 7] < 0.74 - 0.62 * Math.min(1, far)) { ctx.fillStyle = 'rgba(236,229,211,.42)'; const q = small ? 1.4 : 2; ctx.fillRect(x + 1, y + 1, q, q); }
+            if (BAYER8[j & 7][i & 7] < 0.74 - 0.62 * Math.min(1, far)) { ctx.fillStyle = 'rgba(226,234,250,.42)'; const q = small ? 1.4 : 2; ctx.fillRect(x + 1, y + 1, q, q); }
           }
         }
       }
 
       // the Wien locus, hairline
-      ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(236,229,211,.55)'; ctx.setLineDash([1, 4]); ctx.beginPath();
+      ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(226,234,250,.55)'; ctx.setLineDash([1, 4]); ctx.beginPath();
       for (let t = T_MIN; t <= T_MAX; t += 100) { const x = X(wienPeak(t)), y = y0 - ph * peakFrac(t); if (t === T_MIN) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
       ctx.stroke(); ctx.setLineDash([]);
 
-      ctx.strokeStyle = 'rgba(236,229,211,.95)'; ctx.lineWidth = 1.4; ctx.beginPath();
+      ctx.strokeStyle = 'rgba(226,234,250,.95)'; ctx.lineWidth = 1.4; ctx.beginPath();
       for (let px = 0; px <= w; px += 2) { const nm = LO + (px / w) * (HI - LO), y = y0 - planck(nm, T) * scale; if (px === 0) ctx.moveTo(px, y); else ctx.lineTo(px, y); }
       ctx.stroke();
 
@@ -67,21 +67,21 @@ export function blackbodyPainter(s: BlackbodyState): BlackbodyPainter {
       for (let px = w; px >= 0; px -= 2) { const nm = LO + (px / w) * (HI - LO), y = y0 - rayleighJeans(nm, T) * scale; if (first) ctx.moveTo(px, y); else ctx.lineTo(px, y); first = false; if (y < 0) { exitX = px; break; } }
       ctx.stroke(); ctx.restore();
 
-      ctx.strokeStyle = 'rgba(236,229,211,.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, y0 + 0.5); ctx.lineTo(w, y0 + 0.5); ctx.stroke();
-      ctx.font = `11px ${fontOf(ctx.canvas, '--mono')}`; ctx.textBaseline = 'top'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(236,229,211,.8)';
+      ctx.strokeStyle = 'rgba(226,234,250,.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, y0 + 0.5); ctx.lineTo(w, y0 + 0.5); ctx.stroke();
+      ctx.font = `11px ${fontOf(ctx.canvas, '--mono')}`; ctx.textBaseline = 'top'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(226,234,250,.8)';
       for (let nm = 100; nm <= HI; nm += 100) {
         const x = Math.round(X(nm)) + 0.5, M = nm % 500 === 0;
-        ctx.strokeStyle = 'rgba(236,229,211,.5)'; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y0 + (M ? 9 : 5)); ctx.stroke();
+        ctx.strokeStyle = 'rgba(226,234,250,.5)'; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y0 + (M ? 9 : 5)); ctx.stroke();
         if (M) { const t = nm === 2000 ? '2000 nm' : String(nm), half = ctx.measureText(t).width / 2; ctx.fillText(t, Math.min(x, w - half - 4), y0 + 14); }
       }
-      ctx.font = `italic ${small ? 15 : 18}px ${fontOf(ctx.canvas, '--body')}`; ctx.textAlign = 'left'; ctx.fillStyle = '#E98A72';
-      if (exitX) { const label = 'Rayleigh and Jeans', tw = ctx.measureText(label).width; ctx.fillText(label, Math.min(exitX + 14, w - tw - 4), 4); }
+      ctx.font = `italic ${small ? 15 : 18}px ${fontOf(ctx.canvas, '--body')}`; ctx.textAlign = 'left'; ctx.fillStyle = '#8FB0FF';
+      if (exitX) { const label = 'Rayleigh and Jeans', tw = ctx.measureText(label).width; const right = exitX + 14 + tw < w - 4; ctx.fillText(label, right ? exitX + 14 : exitX - 14 - tw, 4); }
 
       // the handle sits on the peak
       const hx = X(lp), hy = y0 - ph * peakFrac(T);
-      ctx.strokeStyle = 'rgba(236,229,211,.9)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(hx, hy + 9); ctx.lineTo(hx, y0 + 9); ctx.stroke();
+      ctx.strokeStyle = 'rgba(226,234,250,.9)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(hx, hy + 9); ctx.lineTo(hx, y0 + 9); ctx.stroke();
       ctx.fillStyle = '#0F0E0C'; ctx.beginPath(); ctx.arc(hx, hy, s.hover ? 10 : 8, 0, 7); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#ECE5D3'; ctx.beginPath(); ctx.arc(hx, hy, 2.4, 0, 7); ctx.fill();
+      ctx.fillStyle = '#EAF0FA'; ctx.beginPath(); ctx.arc(hx, hy, 2.4, 0, 7); ctx.fill();
       return moving;
     },
   };

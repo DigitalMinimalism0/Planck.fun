@@ -23,12 +23,15 @@ const config: NextConfig = {
     NEXT_PUBLIC_PLATFORM_FEE_SOL: process.env.PLATFORM_FEE_SOL || '0',
     NEXT_PUBLIC_CLUSTER: process.env.NEXT_PUBLIC_CLUSTER || 'mainnet-beta',
   },
+  experimental: { inlineCss: true },
+  distDir: process.env.NEXT_DIST_DIR || '.next', // a second copy can run next to the first
   poweredByHeader: false,
   // Workspace packages import './x.ts' / './x.js' siblings written in TypeScript.
   webpack: (c) => {
     c.resolve.extensionAlias = { '.js': ['.ts', '.tsx', '.js'], ...c.resolve.extensionAlias };
     return c;
   },
+  async rewrites() { return [{ source: '/ipfs/:cid', destination: '/api/ipfs/:cid' }]; },
   async headers() {
     return [{
       source: '/:path*',

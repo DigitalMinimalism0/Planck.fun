@@ -61,6 +61,9 @@ export function readable(e: unknown): string {
   if (/User rejected|rejected the request|denied/i.test(s)) return 'Declined in the wallet.';
   if (/TooMuchSolRequired|0x1772|slippage/i.test(s)) return 'The price moved too far. Try again.';
   if (/blockhash not found/i.test(s)) return 'The network is behind. Try again.';
+  if (/exceeded CUs|Program failed to complete|ComputationalBudgetExceeded/i.test(s)) return 'The network ran out of room for this transaction. Nothing was changed; try again.';
+  const short = s.replace(/^Simulation failed\.\s*Message:\s*/i, '').split(/\.?\s*Logs:/)[0].trim();
+  if (short && short !== s) return readable(short);
   return s.length > 240 ? `${s.slice(0, 240)}…` : s;
 }
 

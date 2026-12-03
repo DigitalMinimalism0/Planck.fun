@@ -1,18 +1,20 @@
 'use client';
 import { useState } from 'react';
 import type { MeasureStep } from '@/lib/types';
+import { IconCheck, IconCross } from '@/components/icons';
 import { Copy, Failed, errorText } from '@/components/ui/bits';
 
-const WORD: Record<MeasureStep['status'], string> = { pending: 'waiting', running: 'Measuring…', ok: 'holds', fail: 'does not hold', skip: 'not applicable', inconclusive: 'inconclusive' };
+const WORD: Record<MeasureStep['status'], string> = { pending: 'waiting', running: 'checking…', ok: 'passed', fail: 'failed', skip: 'does not apply', inconclusive: 'could not check' };
 
 export function Record({ steps }: { steps: MeasureStep[] }) {
   return (
     <ol className="record">
       {steps.map((s) => (
         <li key={s.id} data-status={s.status}>
-          <span><span className="what">{s.label}</span>
+          <span className="dot">{s.status === 'ok' ? <IconCheck size={14} /> : s.status === 'fail' ? <IconCross size={14} /> : null}</span>
+          <span style={{ minWidth: 0 }}><span className="what">{s.label}</span>
             {s.detail && <span className="detail">{s.detail}</span>}
-            {s.data && <span className="data"><Copy text={s.data} show={s.data.length > 72 ? `${s.data.slice(0, 40)}…${s.data.slice(-16)}` : s.data} label={s.label} /></span>}
+            {s.data && <span className="data"><Copy text={s.data} show={s.data.length > 40 ? `${s.data.slice(0, 20)}…${s.data.slice(-12)}` : s.data} label={s.label} /></span>}
           </span>
           <span className="mark">{WORD[s.status]}</span>
         </li>
@@ -21,15 +23,21 @@ export function Record({ steps }: { steps: MeasureStep[] }) {
   );
 }
 
-export function verdict(steps: MeasureStep[]): { text: string; bad: boolean } | null {
+export function verdict(steps: MeasureStep[]): { text: string; note: string; kind: 'ok' | 'warn' | 'bad' } | null {
   if (!steps.length || steps.some((s) => s.status === 'pending' || s.status === 'running')) return null;
   const fails = steps.filter((s) => s.status === 'fail').length, unsure = steps.filter((s) => s.status === 'inconclusive').length;
-  if (fails) return { text: fails === 1 ? 'One check does not hold.' : `${fails} checks do not hold.`, bad: true };
-  if (unsure) return { text: unsure === 1 ? 'Nothing failed. One check is inconclusive.' : `Nothing failed. ${unsure} checks are inconclusive.`, bad: false };
-  return { text: 'Observed.', bad: false };
+  if (fails) return { text: 'Not verified', note: `${fails === 1 ? 'One check' : `${fails} checks`} failed. Do not trust this signature.`, kind: 'bad' };
+  if (unsure) return { text: 'Partly verified', note: `Nothing failed, but ${unsure === 1 ? 'one check' : `${unsure} checks`} could not be finished.`, kind: 'warn' };
+  return { text: 'Verified', note: 'Every check passed, in your own browser.', kind: 'ok' };
 }
 
-/** Shared by /measure and the coin page: runs a measurement and prints it line by line. */
+export function Verdict({ steps }: { steps: MeasureStep[] }) {
+  const v = verdict(steps);
+  if (!v) return null;
+  return <div className={`verdict note--${v.kind}`} data-verdict={v.kind}>{v.kind === 'bad' ? <IconCross size={26} /> : <IconCheck size={26} />}<span>{v.text}<small>{v.note}</small></span></div>;
+}
+
+/** Shared by /measure and the coin page: runs the checks and prints them line by line. */
 export function useMeasurement() {
   const [steps, setSteps] = useState<MeasureStep[]>([]), [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
   const run = async (input: string) => {
@@ -44,17 +52,15 @@ export function useMeasurement() {
 }
 
 export function Verify({ mint }: { mint: string }) {
-  const m = useMeasurement(), v = verdict(m.steps);
+  const m = useMeasurement();
   return (
-    <section aria-labelledby="verify">
-      <h2 id="verify">Verify it yourself</h2>
-      <p className="dim" style={{ maxWidth: '32em', margin: '0 0 18px' }}>Your browser fetches the metadata, recomputes the digest and checks the signature. Nothing is taken on our word.</p>
-      <button type="button" className="btn" disabled={m.busy} onClick={() => void m.run(mint)}>{m.busy ? 'Measuring…' : m.steps.length ? 'Measure again' : 'Verify this coin'}</button>
-      <div aria-live="polite" style={{ marginTop: m.steps.length ? 22 : 0 }}>
+    <div className="stack">
+      <div className="row"><button type="button" className="btn btn--go" disabled={m.busy} onClick={() => void m.run(mint)}>{m.busy ? 'Checking…' : m.steps.length ? 'Check again' : 'Check it yourself'}</button><span className="dim small">Your browser repeats the whole check. It does not rely on our server.</span></div>
+      <div aria-live="polite" className="stack" hidden={!m.steps.length && !m.error}>
+        {!m.busy && <Verdict steps={m.steps} />}
         {m.steps.length > 0 && <Record steps={m.steps} />}
-        {v && !m.busy && <p className={v.bad ? 'oxide' : undefined} style={{ fontFamily: 'var(--display)', fontStyle: 'italic', fontSize: 40, lineHeight: 1.1, margin: '16px 0 0' }}>{v.text}</p>}
         {m.error && <Failed detail={m.error} />}
       </div>
-    </section>
+    </div>
   );
 }

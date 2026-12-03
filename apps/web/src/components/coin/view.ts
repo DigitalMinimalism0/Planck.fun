@@ -7,7 +7,7 @@ export interface CoinView extends CoinSummary { lines: SpectralLine[]; age: stri
 
 export function toView(c: CoinSummary): CoinView {
   let lines: SpectralLine[] = [];
-  try { lines = spectralLines(c.digest).map((l) => ({ wavelength: round(l.wavelength), intensity: round(l.intensity), width: round(l.width) })); } catch { /* a malformed digest draws an empty spectrum */ }
+  if (c.planckAddress) try { lines = spectralLines(c.digest).map((l) => ({ wavelength: round(l.wavelength), intensity: round(l.intensity), width: round(l.width) })); } catch { /* a malformed digest draws an empty spectrum */ }
   return { ...c, lines, age: age(c.createdAt) };
 }
 const round = (n: number) => Math.round(n * 1000) / 1000;

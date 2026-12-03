@@ -14,7 +14,7 @@ export function signaturePainter(get: () => SignatureOptions): Painter {
       exposure = f.reduced ? 1 : Math.min(1, exposure + f.dt / 900);
       const e = exposure < 1 ? Math.floor(exposure * 12) / 12 : 1; // stepped, like a shutter
       const { w, h } = f, foot = scale ? 32 : 0, H = h - foot;
-      ctx.fillStyle = '#0B0A09'; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#07090D'; ctx.fillRect(0, 0, w, h);
       const lo = 380, hi = 750, per = (hi - lo) / w;
       const step = 1 / f.dpr, floor = 0.75 * per; // never thinner than a pixel
       for (let x = 0; x < w; x += step) {
@@ -29,18 +29,18 @@ export function signaturePainter(get: () => SignatureOptions): Painter {
         ctx.fillRect(x, 0, step + 0.1, H);
       }
       const r = rng(seedOf(digest || 'x'));
-      for (let i = 0, n = Math.max(3, H / 14); i < n; i++) { ctx.fillStyle = `rgba(8,7,6,${0.12 + r() * 0.35})`; ctx.fillRect(0, r() * H, w, 0.5 + r() * 1.1); }
+      for (let i = 0, n = Math.max(3, H / 14); i < n; i++) { ctx.fillStyle = `rgba(5,6,9,${0.12 + r() * 0.35})`; ctx.fillRect(0, r() * H, w, 0.5 + r() * 1.1); }
       const g = ctx.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, 'rgba(11,10,9,.85)'); g.addColorStop(0.1, 'rgba(11,10,9,0)'); g.addColorStop(0.9, 'rgba(11,10,9,0)'); g.addColorStop(1, 'rgba(11,10,9,.85)');
+      g.addColorStop(0, 'rgba(7,9,13,.85)'); g.addColorStop(0.1, 'rgba(7,9,13,0)'); g.addColorStop(0.9, 'rgba(7,9,13,0)'); g.addColorStop(1, 'rgba(7,9,13,.85)');
       ctx.fillStyle = g; ctx.fillRect(0, 0, w, H);
-      for (let i = 0, n = Math.min(9000, (w * H) / 16); i < n; i++) { ctx.fillStyle = r() > 0.5 ? 'rgba(0,0,0,.2)' : 'rgba(236,229,211,.045)'; ctx.fillRect(r() * w, r() * H, 1, 1); }
+      for (let i = 0, n = Math.min(9000, (w * H) / 16); i < n; i++) { ctx.fillStyle = r() > 0.5 ? 'rgba(0,0,0,.2)' : 'rgba(226,234,250,.045)'; ctx.fillRect(r() * w, r() * H, 1, 1); }
       if (scale) {
         ctx.font = `11px ${fontOf(ctx.canvas, '--mono')}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
         const big = w < 560 ? 100 : 50;
         for (let nm = 380; nm <= 750; nm += 10) {
           const x = Math.round((nm - lo) / per) + 0.5;
-          ctx.strokeStyle = 'rgba(236,229,211,.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, H + 3); ctx.lineTo(x, H + (nm % 50 === 0 ? 11 : 6)); ctx.stroke();
-          if (nm % big === 0 && nm < 750) { ctx.fillStyle = 'rgba(236,229,211,.8)'; ctx.fillText(nm === 700 ? '700 nm' : String(nm), x, H + 16); }
+          ctx.strokeStyle = 'rgba(226,234,250,.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, H + 3); ctx.lineTo(x, H + (nm % 50 === 0 ? 11 : 6)); ctx.stroke();
+          if (nm % big === 0 && nm < 750) { ctx.fillStyle = 'rgba(226,234,250,.8)'; ctx.fillText(nm === 700 ? '700 nm' : String(nm), x, H + 16); }
         }
       }
       return exposure < 1;

@@ -1,25 +1,32 @@
 'use client';
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Measuring } from '@/components/ui/bits';
 import { Island } from './Island';
+import { DeskShell, EmitShell } from './shells';
 
 const Root = lazy(() => import('./WalletRoot'));
-/** Mounted once in the layout. Waits until the page has painted. */
+/** Mounted once in the layout. Waits for the page to load and fall quiet, or for the first touch, key or pointer. */
 export function WalletRootLoader() {
   const [go, setGo] = useState(false);
-  useEffect(() => { const t = requestAnimationFrame(() => setTimeout(() => setGo(true), 60)); return () => cancelAnimationFrame(t); }, []);
+  useEffect(() => {
+    const start = () => setGo(true), events = ['pointerdown', 'pointermove', 'keydown', 'touchstart'] as const;
+    let t = 0;
+    const idle = () => { t = window.setTimeout(() => { if ('requestIdleCallback' in window) window.requestIdleCallback(start, { timeout: 1500 }); else start(); }, 900); };
+    events.forEach((n) => window.addEventListener(n, start, { once: true, passive: true }));
+    if (document.readyState === 'complete') idle(); else window.addEventListener('load', idle, { once: true });
+    return () => { clearTimeout(t); events.forEach((n) => window.removeEventListener(n, start)); window.removeEventListener('load', idle); };
+  }, []);
   return go ? <Suspense fallback={null}><Root /></Suspense> : null;
 }
 
 const none = {};
 const Account = lazy(() => import('@/components/site/Account'));
-export const AccountIsland = () => <Island comp={Account} props={none} fallback={<div className="head-right"><a className="badge" href="/hohlraum"><b>No constant</b>Planck key</a><button className="btn" disabled>Connect Wallet</button></div>} />;
+export const AccountIsland = () => <Island comp={Account} props={none} fallback={<button className="btn" disabled>Connect wallet</button>} />;
 
 const Emit = lazy(() => import('@/components/emit/EmitDesk'));
-export const EmitIsland = ({ fee }: { fee: number }) => <Island comp={Emit} props={{ fee }} fallback={<div className="wrap"><Measuring /></div>} />;
+export const EmitIsland = ({ fee }: { fee: number }) => <Island comp={Emit} props={{ fee }} fallback={<EmitShell />} />;
 
 const Trade = lazy(() => import('@/components/coin/TradePanel'));
-export const TradeIsland = ({ mint, symbol, graduated }: { mint: string; symbol: string; graduated: boolean }) => <Island comp={Trade} props={{ mint, symbol, graduated }} fallback={<Measuring />} />;
+export const TradeIsland = ({ mint, symbol, graduated }: { mint: string; symbol: string; graduated: boolean }) => <Island comp={Trade} props={{ mint, symbol, graduated }} fallback={<div className="skel" style={{ height: 322 }} aria-busy="true" aria-label="Loading" />} />;
 
 const Desk = lazy(() => import('@/components/hohlraum/Desk'));
-export const DeskIsland = () => <Island comp={Desk} props={none} fallback={<div className="wrap"><Measuring /></div>} />;
+export const DeskIsland = () => <Island comp={Desk} props={none} fallback={<DeskShell />} />;

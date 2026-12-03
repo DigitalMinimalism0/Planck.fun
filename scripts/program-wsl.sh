@@ -39,7 +39,10 @@ case "$1" in
 ' "$PLANCK_RPC" | curl -sS --max-time 30 -K - -H 'content-type: application/json' --data-binary "$2" ;;
   deploy)
     config "$(expand "$2")"
-    solana -C "$CONF" program deploy --use-rpc target/deploy/hohlraum.so --program-id "$KEY" ;;
+    solana -C "$CONF" program deploy --use-rpc --max-sign-attempts 200 target/deploy/hohlraum.so --program-id "$KEY" ;;   # slow RPC plans need many rounds
+  reclaim)
+    config "$(expand "$2")"
+    solana -C "$CONF" program close --buffers ;;
   finalize)
     config "$(expand "$3")"
     solana -C "$CONF" program set-upgrade-authority "$2" --final ;;

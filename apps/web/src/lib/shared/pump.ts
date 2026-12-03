@@ -29,6 +29,35 @@ export function findCreateV2(tx: VersionedTransactionResponse): CreateV2 | null 
   return null;
 }
 
+/** sha256("global:create")[0..8], the older instruction that other launch tools may still use. */
+const CREATE_V1 = Uint8Array.from([24, 30, 200, 40, 5, 28, 7, 119]);
+export interface Created { mint: string; name: string; symbol: string; uri: string; creator: string }
+
+/** Every pump coin a transaction creates: old or new instruction, also when another program calls pump. */
+export function findCreates(tx: VersionedTransactionResponse): Created[] {
+  const msg = tx.transaction.message;
+  const keys = msg.getAccountKeys({ accountKeysFromLookups: tx.meta?.loadedAddresses ?? undefined });
+  const all = [
+    ...msg.compiledInstructions.map((ix) => ({ program: ix.programIdIndex, accounts: ix.accountKeyIndexes, data: () => ix.data })),
+    ...(tx.meta?.innerInstructions ?? []).flatMap((g) => g.instructions.map((ix) => ({ program: ix.programIdIndex, accounts: ix.accounts, data: () => bs58.decode(ix.data) }))),
+  ];
+  const out: Created[] = [];
+  for (const ix of all) {
+    if (keys.get(ix.program)?.toBase58() !== PUMP_PROGRAM) continue;
+    try {
+      const d = ix.data();
+      if (![CREATE_V1, CREATE_V2].some((c) => c.every((b, i) => d[i] === b))) continue;
+      const v = new DataView(d.buffer, d.byteOffset, d.byteLength);
+      let o = 8;
+      const str = () => { const n = v.getUint32(o, true); o += 4; if (o + n > d.length) throw new Error('short'); const s = new TextDecoder().decode(d.subarray(o, o + n)); o += n; return s; };
+      const name = str(), symbol = str(), uri = str();
+      if (o + 32 > d.length) throw new Error('short');
+      out.push({ mint: keys.get(ix.accounts[0])!.toBase58(), name, symbol, uri, creator: bs58.encode(d.subarray(o, o + 32)) });
+    } catch { /* not a readable create */ }
+  }
+  return out;
+}
+
 export function signersOf(tx: VersionedTransactionResponse): string[] {
   const m = tx.transaction.message;
   return m.staticAccountKeys.slice(0, m.header.numRequiredSignatures).map((k) => k.toBase58());

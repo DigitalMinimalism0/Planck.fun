@@ -14,10 +14,9 @@ export const publicConfig = {
    * so an outsider cannot redirect funds through it. If it disappears the app falls back to two transactions.
    */
   pumpAlt: process.env.NEXT_PUBLIC_PUMP_ALT || 'Hyif6eWb8x88RVrvjPfabsgRYnwkVnyByEXTVTXbUcyP',
-  /** Gateways tried in order. Locally, files come from this site's own folder first. */
+  /** Gateways tried in order. Without a Pinata gateway, this site's own copy comes first. */
   gateways: [
-    ...(local ? ['/api/ipfs'] : []),
-    ...(process.env.NEXT_PUBLIC_PINATA_GATEWAY ? [normalizeGateway(process.env.NEXT_PUBLIC_PINATA_GATEWAY)] : []),
+    ...(local || !process.env.NEXT_PUBLIC_PINATA_GATEWAY ? ['/api/ipfs'] : [normalizeGateway(process.env.NEXT_PUBLIC_PINATA_GATEWAY), '/api/ipfs']),
     'https://ipfs.io/ipfs', 'https://dweb.link/ipfs',
   ],
   get gateway() { return this.gateways[0]; },
@@ -29,6 +28,10 @@ function normalizeGateway(g: string) {
   if (!/^https?:\/\//.test(u)) u = `https://${u}`;
   return u.endsWith('/ipfs') ? u : `${u}/ipfs`;
 }
+
+/** Every pump.fun coin these wallets create is listed as a platform coin, wherever it was launched. */
+export const PLATFORM_WALLETS = ['8RACdZYan15ngtKzE1FxeidbUQ3pCLnhCuN4tKEisdfL'];
+export const isPlatformWallet = (wallet: string) => PLATFORM_WALLETS.includes(wallet);
 
 const CID = /^(?:bafk|bafy|Qm)[A-Za-z0-9]{40,70}$/;
 /** Pulls a CID out of ipfs://…, a gateway URL, or a bare CID. Anything else returns null. */

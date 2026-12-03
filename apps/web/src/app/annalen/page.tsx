@@ -1,75 +1,68 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { Dot } from '@/components/ui/Art';
+import { Walkthrough } from '@/components/how/Walkthrough';
+import { HowFigures } from '@/viz/HowFigures';
 import { WotsChains } from '@/viz/Trees';
 
-export const metadata: Metadata = { title: 'Annalen', description: 'A constant its author did not quite believe in, and the public protocol that borrows its name.' };
+export const metadata: Metadata = { title: 'How it works', description: 'What a quantum-safe signature does for a coin, how the vault works, and what neither of them protects.' };
 
 const Code = ({ children }: { children: string }) => <pre tabIndex={0}><code>{children.trim()}</code></pre>;
-const Note = ({ children }: { children: ReactNode }) => <aside>{children}</aside>;
+const Q = ({ q, children }: { q: string; children: ReactNode }) => <details><summary>{q}</summary><p>{children}</p></details>;
 
-export default function Annalen() {
+export default function HowItWorks() {
   return (
-    <article>
-      <header className="ann-open">
-        <h1 className="fraktur" lang="de">Annalen</h1>
-        <p className="through" style={{ maxWidth: '12em', paddingBottom: 'clamp(30px, 4vw, 70px)' }}>A constant he did not quite believe in became the measure of everything.</p>
-      </header>
+    <div className="wrap page">
+      <div className="page-head"><h1>How it works</h1><p>Wallets on Solana use elliptic-curve signatures. A large quantum computer could break those one day. Planck.fun adds a second signature that is built from hashes, which such a machine is not known to break.</p></div>
+      <HowFigures as="h2" eager />
+      <p className="walk-nav"><span>Below is the long version: every step, with the code that does it.</span><a className="link" href="#sign">Sign a coin</a><a className="link" href="#vault">Use the vault</a><a className="link" href="#source">Read the source</a></p>
+      <Walkthrough />
+      <div className="docs"><div className="doc">
+        <h2 id="get">Two things you get</h2>
+        <h3>A signed coin</h3>
+        <p>Before your coin is created, your quantum key signs its name, ticker, image, address and creator. The proof is a public file that Planck.fun keeps, named by the hash of its bytes, so a changed copy is noticed. Anyone can check it on the <Link className="a" href="/measure">Verify page</Link>. A copycat cannot produce your signature.</p>
+        <h3>A vault</h3>
+        <p>You can put your own tokens, or SOL, into a vault on Solana. It opens only to a one-time signature from your quantum key. Someone who steals your wallet cannot open it. The vault has no owner, no admin and no fee.</p>
 
-      <section className="read" aria-label="The story">
-        <p className="drop-cap">In 1874 a student of sixteen asked a professor in Munich, Philipp von Jolly, whether he should study physics. Jolly advised against it. The subject, he said, was nearly complete: a few gaps to fill, a little dust to wipe away. The student was Max Planck. He answered that he had no wish to discover anything new. He only wanted to understand what was already known.</p>
-        <Note>1874. Philipp von Jolly, Munich.</Note>
-        <p>He could have chosen otherwise. He was an excellent pianist and had thought seriously of a life in music. He chose the finished science, and spent his middle years on one of its gaps.</p>
-        <p>The gap was a hollow box. Heat a closed cavity, make a small hole in its wall, and light comes out. That light depends on nothing but the temperature. It does not matter whether the box is iron or clay. Physicists called it a <em>Hohlraum</em>, a hollow space, and they wanted the law of its light.</p>
-        <p>The physics of the day gave an answer, and the answer was absurd. Follow it toward short wavelengths and the energy grows without limit. Every warm oven should blaze with infinite ultraviolet. None does.</p>
-        <figure>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/plates/plate-apparatus-ink.webp" width={1200} height={1200} loading="lazy" alt="Engraving of a discharge tube, a thermometer and an induction coil on a laboratory bench" style={{ display: 'block', width: '100%', margin: '-3% 0 -9%' }} />
-          <figcaption className="figcap"><b>Fig. 5 —</b>Heat, a vacuum and a coil of wire: enough to contradict a century.</figcaption>
-        </figure>
-        <h2>An act of desperation</h2>
-        <p>On 14 December 1900 Planck stood before the German Physical Society in Berlin and gave a law that fitted. To reach it he had to suppose something strange: that the walls of the cavity exchange energy only in whole portions. The size of a portion is a fixed number, multiplied by the frequency. He called the number <em>h</em>. That date is often called the birthday of quantum theory.</p>
-        <Note>14 December 1900, Berlin. Printed as Annalen der Physik 4, 553 (1901).</Note>
-        <p>He did not celebrate. He had no wish to overthrow classical physics, and hoped for years that the portions could be explained away. In 1931 he wrote to R. W. Wood that the step had been &ldquo;an act of desperation&rdquo;. A theory had to be found, whatever it cost.</p>
-        <Note>Letter to R. W. Wood, 1931.</Note>
-        <p>The portions could not be explained away. They turned out to be how nature counts. The Nobel Prize of 1918 went to him for it.</p>
-        <p className="dim" style={{ fontStyle: 'italic', maxWidth: '30em', margin: '1.4em 0 2.2em' }}>Those years took nearly everything else. His eldest son Karl was killed at Verdun in 1916. His twin daughters, Grete and Emma, died in childbirth, in 1917 and 1919. His son Erwin was involved in the plot of 20 July 1944, and was executed in January 1945.</p>
-        <h2>The measure of everything</h2>
-        <p>Since 20 May 2019 the kilogram is no longer a piece of metal in a vault. It is defined by the exact value of <em>h</em>. A number that its author had introduced against his will, and did not quite believe in, now weighs the world.</p>
-        <Note>h = 6.626 070 15 × 10⁻³⁴ J·s, exact.</Note>
-        <p>We borrow two ideas from him. A quantum is the smallest portion there is. It cannot be divided, and it can be counted. Each coin emitted here is one: a single signed event, whole or not at all. A Hohlraum is a cavity that gives away nothing but what its one opening lets through. Ours is a vault, and its opening admits one hash-based signature, once.</p>
-      </section>
+        <h2 id="questions">Questions</h2>
+        <Q q="Do I need to know anything about quantum computers?">No. You pick an image and a name, save 24 words, and approve in your wallet.</Q>
+        <Q q="What is a quantum key?">A secret made from 24 words, next to your wallet. The wallet pays. The quantum key signs your coins and opens your vault. It is made in your browser and never sent anywhere.</Q>
+        <Q q="What if I lose my 24 words?">As long as you remember the password, the key still works in this browser. If both are gone, the key is gone, and whatever is in its vaults stays there for good. Nobody can reset it.</Q>
+        <Q q="What does it cost?">Solana and pump.fun charge their own fees. The platform fee, if there is one, is shown before you launch. The vault charges nothing.</Q>
+        <Q q="Is my coin itself safe from quantum computers?">No. The coin, its trading and your wallet still depend on Solana’s normal signatures. The signature proves who made the coin. The vault protects what you put into it.</Q>
+        <Q q="Why does the vault address change?">Each vault can sign only once. After a withdrawal, the rest moves to a new vault, and the old one is closed. The site does this for you. Old addresses still work: what arrives there can be moved on.</Q>
+        <Q q="What are the coloured lines on every coin?">A picture of the digest that was signed, drawn like the light of a glowing gas. Change one letter of the name and every line moves.</Q>
+        <Q q="Why the name Planck?">In 1900 Max Planck found that energy comes in whole portions, called quanta. That was the start of quantum physics.</Q>
 
-      <div className="wrap" id="protocol" style={{ paddingTop: 'var(--gap)' }}>
-        <div className="taf"><span className="taf-no">Taf. II</span><h2>Protocol</h2><span className="it dim">Version 1</span></div>
-      </div>
-      <section className="read" aria-label="Protocol specification" style={{ paddingTop: 'clamp(24px, 3vw, 50px)' }}>
-        <p className="lead">Everything needed to check a coin, or to open a vault without this website. All hashes are SHA-256. The sign ‖ means that bytes are joined. Text is UTF-8 with no ending byte.</p>
+        <h2 id="protocol">Protocol</h2>
+        <p>Everything needed to check a coin, or to open a vault without this website. All hashes are SHA-256. The sign || means that bytes are joined. Text is UTF-8 with no ending byte.</p>
 
-        <h3>1. The Planck key</h3>
+        <h3>1. The quantum key</h3>
         <p>Start from 32 random bytes, called the entropy. Written as a BIP-39 phrase they give 24 words. HKDF-SHA256 turns them into every other secret, with the salt <code>planck.fun/v1</code>:</p>
         <Code>{`
-slh seed    = HKDF(entropy, salt, info = "slh",                        L = 48)
-vault sk_i  = HKDF(entropy, salt, info = "hohlraum/sk/"  ‖ u32be(i),   L = 32)
-vault pub_i = HKDF(entropy, salt, info = "hohlraum/pub/" ‖ u32be(i),   L = 32)
+slh seed    = HKDF(entropy, salt, info = "slh",                         L = 48)
+vault sk_i  = HKDF(entropy, salt, info = "hohlraum/sk/"  || u32be(i),   L = 32)
+vault pub_i = HKDF(entropy, salt, info = "hohlraum/pub/" || u32be(i),   L = 32)
 `}</Code>
-        <p>The slh seed makes an SLH-DSA-SHA2-128s key pair (FIPS 205). Its public key is 32 bytes, written <code>slhPk</code>. The Planck address is the short form people can read:</p>
-        <Code>{`address = "h1" + base58( SHA256("planck.fun/addr/v1" ‖ slhPk)[0..20] )`}</Code>
+        <p>The slh seed makes an SLH-DSA-SHA2-128s key pair (FIPS 205). Its public key is 32 bytes, written <code>slhPk</code>. The quantum address is the short form people can read:</p>
+        <Code>{`address = "h1" + base58( SHA256("planck.fun/addr/v1" || slhPk)[0..20] )`}</Code>
         <p>In the browser the entropy is stored encrypted. The password goes through argon2id (64 MiB of memory, t = 3, p = 1). The result is the key for AES-256-GCM. The password protects this one copy. The phrase is the only way to recover the key.</p>
-        <Note>A forgotten password is replaced by importing the 24 words again.</Note>
+        <p className="dim small">A forgotten password is replaced by importing the 24 words again.</p>
 
         <h3>2. Emission</h3>
         <p>Before a coin is created, the key signs a digest of what makes it this coin and no other. Text fields carry their length first, as two bytes, so that no two coins can share a digest by moving letters between fields.</p>
         <Code>{`
 digest = SHA256( "planck.fun/emit/v1\\n"
-               ‖ creator            32 bytes
-               ‖ mint               32 bytes
-               ‖ u16be(len) ‖ name
-               ‖ u16be(len) ‖ symbol
-               ‖ u16be(len) ‖ image )
+               || creator            32 bytes
+               || mint               32 bytes
+               || u16be(len) || name
+               || u16be(len) || symbol
+               || u16be(len) || image )
 
 sig    = SLH-DSA-SHA2-128s.sign(digest)      7,856 bytes
 `}</Code>
-        <p>The signature, the public key, the digest and the address of the registration document are pinned to IPFS inside the coin&rsquo;s metadata, under <code>planck</code>. To check it:</p>
+        <p>The signature, the public key, the digest and the address of the registration document are inside the coin&rsquo;s metadata, a file named by its IPFS address (CID) and kept by Planck.fun, under <code>planck</code>. To check it:</p>
         <Code>{`
 import { verifyPlanckProof } from '@planck/crypto';
 
@@ -85,33 +78,33 @@ import { slh_dsa_sha2_128s } from '@noble/post-quantum/slh-dsa.js';
 
 slh_dsa_sha2_128s.verify(sig, digest, slhPk);   // true or false
 `}</Code>
-        <p>The coloured strip on every plate is drawn from this digest. It is a picture, not a proof: two strips that look alike prove nothing.</p>
+        <p>The coloured strip on every coin is drawn from this digest. It is a picture, not a proof: two strips that look alike prove nothing.</p>
 
         <h3>3. Registration</h3>
-        <p>Wallet and key point at each other. The key signs a statement that names the wallet; the document is pinned to IPFS. The wallet then signs a Solana memo that names the key and the document.</p>
+        <p>Wallet and key point at each other. The key signs a statement that names the wallet; the document is kept by Planck.fun under its CID. While the files are not on the IPFS network, a proof can only be read while this site, or a copy of the file, is online. The wallet then signs a Solana memo that names the key and the document.</p>
         <Code>{`
-statement = "planck.fun/register/v1\\n" ‖ wallet ‖ slhPk
+statement = "planck.fun/register/v1\\n" || wallet || slhPk
 memo      = planck:v1:key:<slhPkHex>:<cid>
 `}</Code>
         <p>A memo counts only if the wallet itself signed the transaction. If a wallet has written several, the earliest one counts.</p>
 
-        <h3>4. The Hohlraum</h3>
+        <h3>4. The vault (Hohlraum)</h3>
         <p>A vault is guarded by a Winternitz one-time signature, WOTS, with w = 16. A 32-byte digest is read as 64 digits from 0 to 15. Three more digits hold a checksum. That makes 67 chains of 15 steps. One step is:</p>
-        <Code>{`F(pub, i, j, x) = SHA256( pub ‖ u8(i) ‖ u8(j) ‖ x )      chain i, step j`}</Code>
-        <p>The start of chain <em>i</em> is <code>SHA256(sk ‖ u8(i))</code>. Walk each chain to its end and you have the public key. The vault is named after it:</p>
+        <Code>{`F(pub, i, j, x) = SHA256( pub || u8(i) || u8(j) || x )      chain i, step j`}</Code>
+        <p>The start of chain <em>i</em> is <code>SHA256(sk || u8(i))</code>. Walk each chain to its end and you have the public key. The vault is named after it:</p>
         <Code>{`
-vaultId   = SHA256( pub ‖ pk_0 ‖ … ‖ pk_66 )
+vaultId   = SHA256( pub || pk_0 || … || pk_66 )
 vault PDA = find_program_address( ["hohlraum", vaultId], program )
-signature = pub ‖ x_0 ‖ … ‖ x_66                        2,176 bytes
+signature = pub || x_0 || … || x_66                        2,176 bytes
 `}</Code>
-        <figure className="dark" style={{ padding: 'clamp(16px, 2vw, 30px)' }}><div className="wots" style={{ padding: 0 }}><WotsChains chain={66} seed="annalen" /></div><figcaption className="figcap"><b>Fig. 6 —</b>One signature. Each chain is walked as far as its digit says. The checker walks the rest.</figcaption></figure>
+        <div className="wots" style={{ marginBottom: 6 }}><WotsChains chain={66} seed="annalen" /></div><p className="dim small">One signature: 67 chains. Each is walked as far as its digit says, and the checker walks the rest.</p>
         <p>To withdraw, the key signs one digest that fixes everything: the program, the vault, who is paid, in what, how much, and which vault comes next.</p>
         <Code>{`
 digest = SHA256( "planck.fun/hohlraum/withdraw/v1"
-               ‖ programId ‖ vaultPda ‖ recipient
-               ‖ mint            32 zero bytes for SOL
-               ‖ u64le(amount)
-               ‖ nextVaultId )
+               || programId || vaultPda || recipient
+               || mint            32 zero bytes for SOL
+               || u64le(amount)
+               || nextVaultId )
 `}</Code>
         <p>Because every result is fixed by the digest, it does not matter who sends the transaction. To check a signature, walk every chain the rest of the way and compare:</p>
         <Code>{`
@@ -135,15 +128,18 @@ wotsVerify(sig, withdrawDigest(params), vaultId);   // true or false
         </div>
         <h3>5. One signature for each vault</h3>
         <p>A one-time signature shows part of every chain. Two different signatures from one vault show enough for a stranger to make a third. So each vault signs once, names its successor, and is closed. The browser looks for an earlier signature on chain and in its own journal before it signs. If one exists, it will only repeat that exact withdrawal. Repeating is safe: the same withdrawal always gives the same bytes.</p>
-        <Note>Never use one phrase in two browsers at the same time.</Note>
+        <p className="dim small">Never use one phrase in two browsers at the same time.</p>
 
-        <h2 id="limits">What it does not protect</h2>
-        <p>The program has not been audited, unless this site says otherwise.</p>
-        <p>The mint, all trading, and everything else in your wallet still depend on ed25519, the elliptic-curve signature of Solana. A machine that breaks it could take those. It could not open a vault.</p>
-        <p>pump.fun is outside this protocol. Its rules, its program and its fees are its own.</p>
-        <p>A signature shows that a key approved a coin. It does not show that the coin is worth anything, or that the person is honest.</p>
-      </section>
-      <div className="wrap" style={{ paddingTop: 'var(--gap)' }}><p className="through" style={{ padding: 0 }}>Nature counts. So do we.</p></div>
-    </article>
+        <h2 id="limits">What this does not protect</h2>
+        <ul>
+          <li>The vault program has not been audited, unless this site says otherwise.</li>
+          <li>The mint, all trading, and everything else in your wallet still depend on ed25519, the elliptic-curve signature of Solana. A machine that breaks it could take those. It could not open a vault.</li>
+          <li>pump.fun is outside this protocol. Its rules, its program and its fees are its own.</li>
+          <li>A signature shows that a key approved a coin. It does not show that the coin is worth anything, or that the person is honest.</li>
+        </ul>
+      </div>
+        <aside aria-label="On this page"><a href="#sign">Sign a coin</a><a href="#vault">Use the vault</a><a href="#source">Read the source</a><a href="#get">Two things you get</a><a href="#questions">Questions</a><a href="#protocol">Protocol</a><a href="#limits">What this does not protect</a><Dot n="prism" size={220} /></aside>
+      </div>
+    </div>
   );
 }

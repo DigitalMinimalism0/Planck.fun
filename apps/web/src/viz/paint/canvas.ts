@@ -1,4 +1,7 @@
-/** Small canvas runtime: device pixels, resize, off-screen pause, reduced motion. No dependencies. */
+/**
+ * Small canvas runtime: device pixels, resize, off-screen pause, reduced motion. No dependencies.
+ * A canvas a few screens away is drawn once, so fast scrolling never meets an empty plate. It moves only while on screen.
+ */
 export interface FrameInfo { w: number; h: number; dpr: number; t: number; dt: number; reduced: boolean }
 export interface Painter {
   /** Called whenever the size changes, before the next frame. */
@@ -12,13 +15,14 @@ export function mountCanvas(canvas: HTMLCanvasElement, painter: Painter, maxDpr 
   const ctx = canvas.getContext('2d');
   if (!ctx) return { invalidate() {}, destroy() {} };
   const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let raf = 0, visible = false, dead = false, last = 0, dirty = true, sized = false;
+  let raf = 0, visible = false, near = false, dead = false, last = 0, dirty = true, sized = false;
   const f: FrameInfo = { w: 0, h: 0, dpr: 1, t: 0, dt: 0, reduced: mq.matches };
 
   const size = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     const dpr = Math.min(maxDpr, window.devicePixelRatio || 1);
+    if (!near && !visible) return;
     if (w === f.w && h === f.h && dpr === f.dpr && sized) return;
     f.w = w; f.h = h; f.dpr = dpr; sized = true;
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
@@ -28,13 +32,13 @@ export function mountCanvas(canvas: HTMLCanvasElement, painter: Painter, maxDpr 
   };
   const loop = (now: number) => {
     raf = 0;
-    if (dead || !visible || !sized) return;
+    if (dead || !sized || !(visible || (near && dirty))) return;
     f.dt = last ? Math.min(64, now - last) : 16; last = now; f.t += f.dt; f.reduced = mq.matches;
     dirty = false;
     const more = painter.frame(ctx, f);
     if (more || dirty) kick(); else last = 0;
   };
-  const kick = () => { if (!raf && !dead && visible) raf = requestAnimationFrame(loop); };
+  const kick = () => { if (!raf && !dead && (visible || (near && dirty))) raf = requestAnimationFrame(loop); };
 
   const ro = new ResizeObserver(size); ro.observe(canvas);
   const io = new IntersectionObserver((es) => {
@@ -42,11 +46,13 @@ export function mountCanvas(canvas: HTMLCanvasElement, painter: Painter, maxDpr 
     if (visible) { last = 0; size(); kick(); }
   }, { rootMargin: '120px' });
   io.observe(canvas);
+  const nearby = new IntersectionObserver((es) => { near = es[es.length - 1].isIntersecting; if (near) { size(); kick(); } }, { rootMargin: '2400px' });
+  nearby.observe(canvas);
   const onMq = () => { dirty = true; kick(); };
   mq.addEventListener('change', onMq);
   return {
     invalidate() { dirty = true; kick(); },
-    destroy() { dead = true; if (raf) cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); mq.removeEventListener('change', onMq); },
+    destroy() { dead = true; if (raf) cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); nearby.disconnect(); mq.removeEventListener('change', onMq); },
   };
 }
 
@@ -71,7 +77,7 @@ export const BAYER8 = (() => {
 /** next/font family names, read from the CSS variables on the canvas. */
 export const fontOf = (c: HTMLCanvasElement, name: '--mono' | '--body' | '--display') => getComputedStyle(c).getPropertyValue(name).trim() || (name === '--mono' ? 'monospace' : 'serif');
 
-export const INK = '#17140F';
-export const PAPER = '#ECE5D3';
-export const DARK = '#0F0E0C';
-export const OXIDE = '#B2361B';
+export const INK = '#0B0E14';
+export const PAPER = '#EAF0FA';
+export const DARK = '#07090D';
+export const OXIDE = '#1457F5';

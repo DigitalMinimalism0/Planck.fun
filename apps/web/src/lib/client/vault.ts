@@ -63,9 +63,9 @@ export function useVault() {
 
   const need = () => {
     const s = secrets();
-    if (!s) throw new Error('Unlock your Planck key first.');
+    if (!s) throw new Error('Unlock your quantum key first.');
     if (!publicKey || !signAllTransactions || !signTransaction) throw new Error('Connect a wallet first.');
-    if (!publicConfig.programId) throw new Error('The Hohlraum program is not configured on this site.');
+    if (!publicConfig.programId) throw new Error('The vault program is not set up on this site.');
     return { s, publicKey, signAllTransactions, signTransaction, programId: new PublicKey(publicConfig.programId), c: conn() };
   };
   const sendOne = async (ixs: TransactionInstruction[], units = 150_000) => {
@@ -168,7 +168,7 @@ export function useVault() {
       });
       const common = { executor: publicKey, vault: v.pda, payer: publicKey, recipient: p.recipient, nextVaultId: next.vaultId };
       plan.push({
-        stage: 'withdraw', message: 'The chain is measuring the signature.',
+        stage: 'withdraw', message: 'The vault is checking the signature.',
         tx: mk(WITHDRAW_COMPUTE_UNITS, [p.mint ? withdrawTokenIx(programId, { ...common, mint: p.mint, tokenProgram: tokenProgram! }) : withdrawSolIx(programId, common)]),
       });
 
@@ -198,7 +198,7 @@ export function useVault() {
         const d = e.decision.pending;
         setPending({ recipient: d.recipient, mint: d.mint === ZERO.toBase58() ? '' : d.mint, amount: d.amount });
       }
-      set((x) => ({ ...x, stage: 'failed', message: 'The measurement collapsed.', error: msg }));
+      set((x) => ({ ...x, stage: 'failed', message: 'The withdrawal stopped.', error: msg }));
       void refresh();
       throw new Error(msg);
     } finally { busy.current = false; }

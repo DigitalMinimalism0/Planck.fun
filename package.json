@@ -12,6 +12,7 @@
     "program:build": "tsx scripts/program.ts build",
     "program:test": "tsx scripts/program.ts test",
     "program:deploy": "tsx scripts/program.ts deploy",
+    "program:reclaim": "tsx scripts/program.ts reclaim",
     "program:verify": "tsx scripts/program.ts verify",
     "program:finalize": "tsx scripts/program.ts finalize",
     "db:migrate": "pnpm --filter web db:migrate",

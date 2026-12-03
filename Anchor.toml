@@ -8,6 +8,9 @@ skip-lint = false
 [programs.localnet]
 hohlraum = "Gw6x745AsjGqVZNej29oifea7tQ8AnNMj8gY1g2BxdXr"
 
+[programs.mainnet]
+hohlraum = "Gw6x745AsjGqVZNej29oifea7tQ8AnNMj8gY1g2BxdXr"
+
 [provider]
 cluster = "localnet"
 wallet = "~/.config/solana/id.json"

@@ -53,7 +53,7 @@ async function ipfsJson<T>(cid: string): Promise<{ json: T; bound: boolean | nul
     } catch { /* next gateway */ }
   }
   if (seen) return seen;
-  throw new Error('IPFS did not answer. Try again later.');
+  throw new Error('The file could not be read. Try again later.');
 }
 
 async function creationOf(c: Connection, mint: PublicKey) {
@@ -71,9 +71,9 @@ async function creationOf(c: Connection, mint: PublicKey) {
 }
 
 const PLAN: [string, string][] = [
-  ['mint', 'Read the mint from the chain'], ['create', 'Find the transaction that created it'], ['ipfs', 'Fetch the metadata from IPFS'],
+  ['mint', 'Read the mint from the chain'], ['create', 'Find the transaction that created it'], ['ipfs', 'Fetch the metadata'],
   ['address', 'Derive the h1 address from the SLH-DSA key'], ['digest', 'Recompute the digest'], ['sig', 'Verify the SLH-DSA signature'],
-  ['reg', 'Read the registration statement'], ['memo', 'Find the earliest memo of the creator'], ['order', 'Compare the order of events'], ['vault', 'Look for tokens in a Hohlraum'],
+  ['reg', 'Read the registration statement'], ['memo', 'Find the earliest memo of the creator'], ['order', 'Compare the order of events'], ['vault', 'Look for tokens in a vault'],
 ];
 
 /** Uses the chain and IPFS only. The site's database is never asked. */
@@ -97,9 +97,9 @@ export async function measureMint(mintText: string, onStep: Emit): Promise<void>
     r.ok('create', `Creator ${created.creator}`, tx.transaction.signatures[0]);
 
     r.run('ipfs');
-    const cid = cidOf(md.uri) ?? r.fail('ipfs', 'The metadata address is not an IPFS address.');
+    const cid = cidOf(md.uri) ?? r.fail('ipfs', 'The metadata address has no CID.');
     const { json: meta, bound } = await ipfsJson<Record<string, unknown>>(cid);
-    const proof = (meta.planck as PlanckProof | undefined) ?? r.fail('ipfs', 'This coin carries no Planck proof.');
+    const proof = (meta.planck as PlanckProof | undefined) ?? r.fail('ipfs', 'This coin has no quantum signature.');
     r.ok('ipfs', bound ? 'The bytes hash to the CID.' : 'Fetched. This kind of CID cannot be checked in the browser; the signature below still can.', cid);
 
     r.run('address');
@@ -144,7 +144,7 @@ export async function measureMint(mintText: string, onStep: Emit): Promise<void>
     r.run('vault');
     const sealed = await sealedIn(c, mint);
     if (sealed.length) r.ok('vault', sealed.map((s) => `${Number(s.amount / 1_000_000n).toLocaleString('en-US')} tokens in ${s.vault.slice(0, 8)}… (${s.state})`).join('; '), sealed[0].vault);
-    else r.soft('vault', 'skip', publicConfig.programId ? 'None of the largest holders is an opened Hohlraum.' : 'The Hohlraum program is not configured.');
+    else r.soft('vault', 'skip', publicConfig.programId ? 'None of the largest holders is an opened vault.' : 'The vault program is not set up.');
   } catch (e) { if (!(e instanceof Stop)) r.crash(e); }
 }
 

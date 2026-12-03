@@ -1,14 +1,15 @@
 'use client';
 import { useState, type ReactNode } from 'react';
+import { IconCheck, IconCopy } from '@/components/icons';
 
-export function Measuring({ children = 'Measuring…' }: { children?: ReactNode }) { return <p className="measuring" role="status"><span>{children}</span></p>; }
+export function Measuring({ children = 'Loading…' }: { children?: ReactNode }) { return <p className="measuring" role="status"><span>{children}</span></p>; }
 
-export function Failed({ detail, retry, retryLabel = 'Measure again' }: { detail?: string | null; retry?: () => void; retryLabel?: string }) {
+export function Failed({ title = 'That didn’t work.', detail, retry, retryLabel = 'Try again' }: { title?: string; detail?: string | null; retry?: () => void; retryLabel?: string }) {
   return (
-    <div className="failed" role="alert">
-      <h3>The measurement collapsed.</h3>
-      {detail && <p className="break" style={{ margin: 0 }}>{detail}</p>}
-      {retry && <button type="button" className="btn btn--small" style={{ marginTop: 12 }} onClick={retry}>{retryLabel}</button>}
+    <div className="note note--bad" role="alert">
+      <p><b>{title}</b></p>
+      {detail && <p className="break">{detail}</p>}
+      {retry && <button type="button" className="btn btn--small" style={{ marginTop: 10 }} onClick={retry}>{retryLabel}</button>}
     </div>
   );
 }
@@ -17,8 +18,8 @@ export function Failed({ detail, retry, retryLabel = 'Measure again' }: { detail
 export function Copy({ text, show, label }: { text: string; show?: ReactNode; label?: string }) {
   const [done, setDone] = useState(false);
   return (
-    <button type="button" className="copy" aria-label={label ? `Copy ${label}` : undefined} title="Copy" onClick={() => { void navigator.clipboard?.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1400); }); }}>
-      {done ? 'copied' : show ?? text}
+    <button type="button" className="copy" title="Copy" onClick={() => { void navigator.clipboard?.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1400); }); }}>
+      <span>{show ?? text}</span>{label && <span className="sr-only">, copy {label}</span>}{done ? <IconCheck size={15} /> : <IconCopy size={15} />}{done && <span className="copied" role="status">Copied</span>}
     </button>
   );
 }

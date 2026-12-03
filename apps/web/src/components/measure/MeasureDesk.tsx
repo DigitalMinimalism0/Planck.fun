@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { Failed } from '@/components/ui/bits';
-import { Record, useMeasurement, verdict } from './Record';
+import { Record, useMeasurement, Verdict } from './Record';
 
 export function MeasureDesk() {
   const [v, setV] = useState(''), [subject, setSubject] = useState(''), m = useMeasurement(), auto = useRef(false);
@@ -11,20 +11,24 @@ export function MeasureDesk() {
     if (q && !auto.current) { auto.current = true; setV(q); go(q); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const end = verdict(m.steps);
+  const [canPaste, setCanPaste] = useState(false);
+  useEffect(() => setCanPaste(!!navigator.clipboard?.readText), []);
+  const paste = async () => { try { const t = (await navigator.clipboard.readText()).trim(); const hit = t.match(/[1-9A-HJ-NP-Za-km-z]{32,44}|h1[0-9a-z]{6,60}/)?.[0] ?? t.slice(0, 64); setV(hit); go(hit); } catch { document.getElementById('subject')?.focus(); } };
   return (
-    <div>
-      <form className="slip" onSubmit={(e) => { e.preventDefault(); go(v); }}>
+    <div className="stack" style={{ gap: 20 }}>
+      <form className="card" onSubmit={(e) => { e.preventDefault(); go(v); }}>
         <div className="field">
-          <label htmlFor="subject">Mint, or Planck address</label>
-          <input id="subject" className="is-mono" value={v} onChange={(e) => setV(e.target.value)} placeholder="…pump  or  h1…" autoComplete="off" spellCheck={false} maxLength={64} />
+          <label htmlFor="subject">Coin address or quantum address</label>
+          <div className="row" style={{ flexWrap: 'wrap' }}>
+            <input id="subject" style={{ flex: '1 1 260px', width: 'auto' }} value={v} onChange={(e) => setV(e.target.value)} placeholder="Paste an address that ends in pump, or starts with h1" autoComplete="off" spellCheck={false} maxLength={64} />
+            {canPaste && !v && <button type="button" className="btn" style={{ minHeight: 46 }} onClick={() => void paste()}>Paste</button>}
+            <button className="btn btn--go" style={{ minHeight: 46 }} disabled={m.busy || !v.trim()}>{m.busy ? 'Checking…' : 'Verify'}</button>
+          </div>
         </div>
-        <div className="row" style={{ marginTop: 22 }}><button className="btn btn--solid" disabled={m.busy || !v.trim()}>{m.busy ? 'Measuring…' : 'Measure'}</button></div>
       </form>
-      <div aria-live="polite" style={{ marginTop: 46 }}>
-        {subject && (m.steps.length > 0 || m.error) && <p className="hex" style={{ margin: '0 0 10px' }}>{subject}</p>}
-        {m.steps.length > 0 && <Record steps={m.steps} />}
-        {end && !m.busy && <p className={end.bad ? 'oxide' : undefined} style={{ fontFamily: 'var(--display)', fontStyle: 'italic', fontSize: 'clamp(44px, 5vw, 78px)', lineHeight: 1, letterSpacing: '-.02em', margin: '26px 0 0' }}>{end.text}</p>}
+      <div aria-live="polite" className="stack" hidden={!m.steps.length && !m.error}>
+        {!m.busy && <Verdict steps={m.steps} />}
+        {m.steps.length > 0 && <div className="card">{subject && <p className="hex dim" style={{ margin: '0 0 6px' }}>{subject}</p>}<Record steps={m.steps} /></div>}
         {m.error && <Failed detail={m.error} retry={() => go(subject)} />}
       </div>
     </div>

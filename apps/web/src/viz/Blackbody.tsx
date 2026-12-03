@@ -16,7 +16,7 @@ export function Blackbody({ rest, emitted24h }: { rest: number; emitted24h: numb
   return (
     <>
       <div className="fig1-top">
-        <h2>Classical physics predicted infinity. <span className="it">Planck counted in quanta.</span></h2>
+        <h2>Every launch <span className="it">adds heat.</span></h2>
         <div className="fig1-read">
           <dl>
             <div><dt>Temperature</dt><dd className="num"><Odometer value={String(Math.round(T))} /><small>K</small></dd></div>
@@ -35,8 +35,8 @@ export function Blackbody({ rest, emitted24h }: { rest: number; emitted24h: numb
         />
       </div>
       <div className="bb-ctl">
-        <p className="figcap" style={{ margin: 0 }}><b>Fig. 1 —</b>A cavity at {Math.round(T).toLocaleString('en-US')} K, drawn in whole cells.
-          {T === rest ? <> Its temperature follows the {emitted24h} coins emitted in the last 24 hours. Drag the peak.</> : <> <button type="button" className="link" onClick={() => set(rest)}>Return to today&rsquo;s temperature</button></>}
+        <p>The glow of Planck.fun at {Math.round(T).toLocaleString('en-US')} K, drawn in whole quanta.
+          {T === rest ? <> {emitted24h === 0 ? 'No coin was launched in the last 24 hours, so it rests.' : emitted24h === 1 ? 'The temperature follows the one coin launched in the last 24 hours.' : `The temperature follows the ${emitted24h} coins launched in the last 24 hours.`} Drag the peak.</> : <> <button type="button" className="link" onClick={() => set(rest)}>Return to today&rsquo;s temperature</button></>}
         </p>
         <label><span className="sr-only">Temperature in kelvin</span>
           <input className="scale" type="range" min={T_MIN} max={T_MAX} step={25} value={T} aria-valuetext={`${Math.round(T)} kelvin`} onChange={(e) => set(Number(e.target.value))} />

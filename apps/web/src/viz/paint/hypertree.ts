@@ -36,12 +36,12 @@ export function hypertreePainter(get: () => { fraction: number; seed: string }):
         back = document.createElement('canvas'); back.width = w * dpr; back.height = h * dpr;
         const b = back.getContext('2d')!; b.scale(dpr, dpr);
         for (const t of tris) for (let d = 0; d < H; d++) {
-          b.strokeStyle = `rgba(236,229,211,${0.36 - d * 0.031})`; b.lineWidth = d < 3 ? 0.8 : 0.5; b.beginPath();
+          b.strokeStyle = `rgba(226,234,250,${0.36 - d * 0.031})`; b.lineWidth = d < 3 ? 0.8 : 0.5; b.beginPath();
           for (let i = 0; i < 1 << d; i++) { const [x, y] = node(t, d, i), [x1, y1] = node(t, d + 1, i * 2), [x2, y2] = node(t, d + 1, i * 2 + 1); b.moveTo(x1, y1); b.lineTo(x, y); b.lineTo(x2, y2); }
           b.stroke();
         }
         for (let j = 0; j < FORS; j++) for (let d = 0; d < FD; d++) {
-          b.strokeStyle = `rgba(236,229,211,${0.32 - d * 0.034})`; b.lineWidth = 0.5; b.beginPath();
+          b.strokeStyle = `rgba(226,234,250,${0.32 - d * 0.034})`; b.lineWidth = 0.5; b.beginPath();
           const y = forsY + 6 + ((forsH - 8) * d) / FD, y2 = forsY + 6 + ((forsH - 8) * (d + 1)) / FD, o = fw / (1 << (d + 2));
           for (let i = 0; i < 1 << d; i++) { const x = j * fw + (fw * (i + 0.5)) / (1 << d); b.moveTo(x - o, y2); b.lineTo(x, y); b.lineTo(x + o, y2); }
           b.stroke();
@@ -69,7 +69,7 @@ export function hypertreePainter(get: () => { fraction: number; seed: string }):
         let i = t.leaf; ctx.strokeStyle = rgb(nm); ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(...node(t, H, i));
         for (let d = H - 1; d >= H - steps; d--) { sib.push(node(t, d + 1, i ^ 1)); i >>= 1; ctx.lineTo(...node(t, d, i)); }
         ctx.stroke(); ctx.fillStyle = rgb(nm, 0.85); for (const [x, y] of sib) ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
-        if (steps === H) { const [x, y] = node(t, 0, 0); ctx.fillStyle = '#ECE5D3'; ctx.beginPath(); ctx.arc(x, y, layer === LAYERS - 1 ? 5 : 2.6, 0, 7); ctx.fill(); }
+        if (steps === H) { const [x, y] = node(t, 0, 0); ctx.fillStyle = '#EAF0FA'; ctx.beginPath(); ctx.arc(x, y, layer === LAYERS - 1 ? 5 : 2.6, 0, 7); ctx.fill(); }
       }
       return Math.abs(fraction - shown) > 0.0005;
     },

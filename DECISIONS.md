@@ -9,9 +9,9 @@ Each entry says what was done and why.
    parameters. But anyone can open a buffer on anyone's vault (the payer is part of its address), so a stranger
    could block every withdrawal for a little rent. The client therefore only counts a buffer if it holds our own
    signature bytes, or if our own wallet opened it. All others are ignored. Exact rules: `packages/planck-crypto/API.md`.
-2. **`write_chunk` may overwrite, and the payer may close a buffer once its vault is a tombstone.** Without this, a
-   bad write or a withdrawal finished through another buffer would lock the rent forever. It is safe: a tombstoned
-   vault can never be withdrawn from again.
+2. **The payer may close a buffer once its vault is a tombstone, or while nothing is written in it.** Otherwise a
+   withdrawal finished through another buffer would lock the rent forever. It is safe: a tombstoned vault can never be
+   withdrawn from again. (Written bytes never change, see entry 18.)
 3. **Anyone may execute `withdraw`; the buffer's payer gets the rent back.** Every output is fixed by the signed
    digest, so it does not matter who sends the transaction. It also means a stolen wallet key cannot block a withdrawal.
 4. **Small remainders stay in the tombstone.** Solana rejects a transfer that leaves the target below the minimum
@@ -38,7 +38,7 @@ Each entry says what was done and why.
     A small mainnet test is left to the owner.
 12. **Next.js 15 and web3.js v1** as asked, although newer major versions exist.
 13. **Image model.** `gpt-image-1` from the brief does not exist for the key on this machine, so `.env.example` names
-    `gpt-image-2.6-flare`, which made the plates.
+    `gpt-image-2.6-flare`. The pictures were made with `gpt-image-2.6-sunburst`.
 14. **One wallet approval for a withdrawal.** The signature is computed before the buffer exists on chain, so that all
     transactions can be approved at once as the brief asks. The journal is written first, and after the buffer is
     confirmed the app looks for other buffers again before it publishes any signature bytes.
@@ -51,5 +51,23 @@ Each entry says what was done and why.
     signature is fully on chain, anyone may call `skip`: nothing is paid, and everything moves to the next vault that
     the same signature names. Nobody can gain from it. Before signing, the app also does a dry run of token payments.
 18. **The signature buffer is append-only.** A retry may repeat the same bytes, but may not change them. The buffer is
-    the record that a vault has signed, so a stolen wallet must not be able to erase it. (This replaces the "may
-    overwrite" part of entry 2.)
+    the record that a vault has signed, so a stolen wallet must not be able to erase it.
+    A wrong upload therefore locks that wallet's buffer, but any other wallet can open its own.
+19. **Program format SBPF v3.** Devnet refuses older formats. Mainnet has had v3 enabled since epoch 993 (checked on
+    2026-12-03). The program is 227,888 bytes. Its rent was about 1.16 SOL on mainnet that day.
+20. **Only associated token accounts are supported.** Tokens sent to another token account that a vault owns cannot be
+    moved. The app only ever shows and uses the associated account.
+21. **Not deployed to devnet yet.** That needs a deployer key file, which the owner provides. Until then the same program
+    file runs on a local test chain with pump.fun copied from mainnet, and the whole site is tested against it in a real
+    browser (`apps/web/e2e/local/flow.mts`). `pnpm program:deploy` is checked up to the point where it needs a funded key.
+22. **Second design.** The owner asked for clear sections, an easier flow, a quantum look and no old-book yellow, while
+    keeping the texture of the first design. So: the same grain, halftone and serif type on cool silver paper with one
+    blue. Labels are plain (Launch, Vault, Verify, quantum key). Routes keep their names from the brief. See `docs/DESIGN.md`.
+23. **The 24 words can be copied.** Many people use a password manager. The page says to paste them only there.
+    The check afterwards asks for three of the words as multiple choice, which is easier on a phone.
+24. **No loading skeleton on the coin page.** It made a coin that does not exist answer 200 instead of 404. A moving line
+    on the clicked card shows that the page is coming.
+25. **Wallet code loads about a second after the page, or at the first touch.** The styles are inline. This keeps every page
+    at 90 or more in Lighthouse on a phone.
+26. **Trades and charts come from the chain.** The server reads the bonding curve's transactions and keeps them in the
+    database. Anything that is not clearly a buy or a sale is left out.

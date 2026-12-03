@@ -3,19 +3,6 @@ import { BAYER8, INK, rng, seedOf, type Painter } from './canvas';
 /** Darkness of a picture, cell by cell: 0 is paper, 1 is full ink. */
 export interface Field { n: number; v: Float32Array }
 
-export function fieldFromImage(img: HTMLImageElement, n: number): Field | null {
-  const c = document.createElement('canvas'); c.width = c.height = n;
-  const x = c.getContext('2d', { willReadFrequently: true })!; x.fillStyle = '#fff'; x.fillRect(0, 0, n, n);
-  const iw = img.naturalWidth || 400, ih = img.naturalHeight || 400, s = Math.min(iw, ih);
-  x.imageSmoothingQuality = 'high'; x.drawImage(img, (iw - s) / 2, (ih - s) / 2, s, s, 0, 0, n, n);
-  let d: Uint8ClampedArray; try { d = x.getImageData(0, 0, n, n).data; } catch { return null; } // tainted: gateway without CORS
-  const v = new Float32Array(n * n); let lo = 1, hi = 0;
-  for (let i = 0; i < n * n; i++) { const l = (0.2126 * d[i * 4] + 0.7152 * d[i * 4 + 1] + 0.0722 * d[i * 4 + 2]) / 255; v[i] = l; if (l < lo) lo = l; if (l > hi) hi = l; }
-  const span = Math.max(0.15, hi - lo);
-  for (let i = 0; i < v.length; i++) { let q = 1 - (v[i] - lo) / span; q = q < 0 ? 0 : q > 1 ? 1 : q; v[i] = q * q * (3 - 2 * q) * 0.6 + q * 0.4; }
-  return { n, v };
-}
-
 /** When there is no image: a diffraction plate grown from the digest. */
 export function fieldFromDigest(digest: string, n: number): Field {
   const r = rng(seedOf(digest || 'none'));

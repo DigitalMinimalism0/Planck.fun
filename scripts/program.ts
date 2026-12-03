@@ -4,11 +4,12 @@
  *   pnpm program:build [--sync]      build the .so and the IDL; --sync writes the keypair's id into the sources
  *   pnpm program:test [filter]       Rust tests and client tests
  *   pnpm program:deploy [--yes-mainnet]
+ *   pnpm program:reclaim [--yes-mainnet]   close what a stopped deploy left behind and get its SOL back
  *   pnpm program:verify              compare the deployed program with this source
  *   pnpm program:finalize --i-understand-this-is-irreversible
  *
  * On Windows the Solana tools run in WSL. Settings: SOLANA_CLUSTER (devnet | mainnet-beta),
- * DEPLOYER_KEYPAIR, RPC_URL or SOLANA_RPC_URL (mainnet only). RPC addresses may hold keys and are never printed.
+ * DEPLOYER_KEYPAIR, RPC_URL or HELIUS_API_KEY or SOLANA_RPC_URL (mainnet only; the public RPC is too slow to deploy). RPC addresses may hold keys and are never printed.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -90,8 +91,8 @@ const setting = (name: string) => process.env[name] || dotEnv[name] || '';
 function cluster() {
   const name = setting('SOLANA_CLUSTER');
   if (name !== 'devnet' && name !== 'mainnet-beta') die('set SOLANA_CLUSTER to devnet or mainnet-beta');
-  const url = name === 'devnet' ? 'https://api.devnet.solana.com' : setting('RPC_URL') || setting('SOLANA_RPC_URL');
-  if (!url) die('set RPC_URL or SOLANA_RPC_URL for mainnet');
+  const url = name === 'devnet' ? 'https://api.devnet.solana.com' : setting('RPC_URL') || (setting('HELIUS_API_KEY') && `https://mainnet.helius-rpc.com/?api-key=${setting('HELIUS_API_KEY')}`) || setting('SOLANA_RPC_URL');
+  if (!url) die('set RPC_URL, HELIUS_API_KEY or SOLANA_RPC_URL for mainnet');
   return { name, url };
 }
 
@@ -154,6 +155,7 @@ function deploy() {
   const need = keep + 10_000_000; // and 0.01 SOL for fees
 
   console.log(`Cluster        ${name}`);
+  console.log(`RPC            ${new URL(url).host}`);
   console.log(`Program id     ${id} (${live ? 'already there: this is an upgrade' : 'new'})`);
   console.log(`Program size   ${size} bytes`);
   console.log(`Estimated rent ${sol(keep)} stays locked; about ${sol(need)} needed in the wallet`);
@@ -168,6 +170,14 @@ function deploy() {
   const text = readFileSync(toml, 'utf8'), section = name === 'devnet' ? '[programs.devnet]' : '[programs.mainnet]';
   if (!text.includes(section)) writeFileSync(toml, text.replace('[provider]', `${section}\nhohlraum = "${id}"\n\n[provider]`));
   console.log(`Deployed. Program id written to .env and Anchor.toml.`);
+}
+
+function reclaim() {
+  const { name, url } = cluster();
+  const keypair = deployerPath();
+  console.log(`Closes the unfinished deploy buffers of ${linux(['pubkey', keypair], { capture: true })} on ${name} and returns their SOL to it.`);
+  if (name === 'mainnet-beta' && !has('--yes-mainnet')) die('mainnet needs the flag --yes-mainnet. Nothing was sent.');
+  linux(['reclaim', keypair], { secret: { PLANCK_RPC: url } });
 }
 
 function verify() {
@@ -211,7 +221,8 @@ switch (command) {
   case 'build': build(); break;
   case 'test': test(); break;
   case 'deploy': deploy(); break;
+  case 'reclaim': reclaim(); break;
   case 'verify': verify(); break;
   case 'finalize': finalize(); break;
-  default: die('use build, test, deploy, verify or finalize');
+  default: die('use build, test, deploy, reclaim, verify or finalize');
 }

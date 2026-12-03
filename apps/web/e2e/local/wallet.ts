@@ -11,6 +11,7 @@ export async function injectWallet(page: Page, keypair: Keypair, opts: { onSign?
     opts.onSign?.(txs);
     return txs.map((tx) => { tx.sign([keypair]); return Buffer.from(tx.serialize()).toString('base64'); });
   });
+  await page.addInitScript('globalThis.__name = (f) => f'); // the test runner adds calls to this helper
   await page.addInitScript(({ address, bytes }) => {
     const b64 = (u: Uint8Array) => { let s = ''; for (const x of u) s += String.fromCharCode(x); return btoa(s); };
     const un = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));

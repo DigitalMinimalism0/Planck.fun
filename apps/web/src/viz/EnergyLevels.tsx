@@ -8,7 +8,7 @@ export function EnergyLevels({ progress, graduated, rungs = 10, width = 46, heig
   const x0 = left, x1 = left + (width - left), cx = (x0 + x1) / 2;
   const text = progress === null ? 'Bonding progress could not be read' : graduated ? 'Graduated: the top level' : `Bonding progress: level ${n} of ${rungs}, ${Math.round(progress * 100)} percent`;
   return (
-    <svg className="lv" viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={text} style={{ overflow: 'visible' }}>
+    <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={text} style={{ overflow: 'visible' }}>
       {Array.from({ length: rungs + 1 }, (_, k) => (
         <g key={k}>
           <line x1={x0} x2={x1} y1={y(k)} y2={y(k)} stroke="currentColor" strokeWidth={k <= n && progress !== null ? 1.6 : 0.6} opacity={k <= n && progress !== null ? 1 : 0.5} strokeDasharray={progress === null ? '2 3' : undefined} />
