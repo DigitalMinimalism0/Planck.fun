@@ -1,0 +1,12 @@
+{
+  "name": "@planck/hohlraum-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./index.ts",
+  "types": "./index.ts",
+  "exports": { ".": "./index.ts" },
+  "scripts": { "test": "vitest run", "typecheck": "tsc --noEmit" },
+  "dependencies": { "@solana/spl-token": "0.4.15", "@solana/web3.js": "1.99.0" },
+  "devDependencies": { "@types/node": "^22", "typescript": "^5.9.0", "vitest": "^5.1.2" }
+}

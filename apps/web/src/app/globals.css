@@ -1,0 +1,72 @@
+@import "tailwindcss";
+@import "./styles/furniture.css";
+@import "./styles/pages.css";
+
+@theme {
+  --color-paper: #ECE5D3;
+  --color-paper-2: #E2D8C0;
+  --color-ink: #17140F;
+  --color-ink-2: #4A4338;
+  --color-oxide: #B2361B;
+  --color-darkroom: #0F0E0C;
+}
+
+:root {
+  --paper: #ECE5D3; --paper-2: #E2D8C0; --ink: #17140F; --ink-2: #4A4338;
+  --hair: rgba(23, 20, 15, .18); --hair-2: rgba(23, 20, 15, .55); --oxide: #B2361B; --dark: #0F0E0C;
+  --display: var(--font-display), 'Times New Roman', serif;
+  --body: var(--font-body), Georgia, serif;
+  --mono: var(--font-mono), ui-monospace, monospace;
+  --fraktur: var(--font-fraktur), serif;
+  --gutter: clamp(20px, 4.2vw, 72px);
+  --gap: clamp(64px, 10vw, 168px);
+  --quantum-ink: #17140F;
+}
+
+html { background-color: var(--paper); background-image: url('/plates/paper-texture.webp'); background-size: 1024px; background-blend-mode: multiply; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { color: var(--ink); font-family: var(--body); font-size: 18px; line-height: 1.5; font-feature-settings: 'kern', 'liga', 'onum'; text-rendering: optimizeLegibility; overflow-x: clip; min-height: 100svh; display: flex; flex-direction: column; }
+@media (min-width: 900px) { body { font-size: 19.5px; } }
+main { flex: 1; min-width: 0; }
+::selection { background: var(--ink); color: var(--paper); }
+a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; text-decoration-color: var(--hair-2); }
+a:hover { color: var(--oxide); text-decoration-color: currentColor; }
+button, [role='button'], summary { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--oxide); outline-offset: 3px; }
+.dark :focus-visible { outline-color: #E98A72; }
+canvas { display: block; }
+img { max-width: 100%; }
+p { text-wrap: pretty; }
+h1, h2, h3 { text-wrap: balance; }
+[hidden] { display: none !important; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: absolute; left: var(--gutter); top: -60px; background: var(--ink); color: var(--paper); padding: 8px 16px; z-index: 100; }
+.skip:focus { top: 8px; color: var(--paper); }
+
+/* paper: vignette and grain. Both are fixed layers that never repaint on scroll. */
+.vignette { position: fixed; inset: 0; pointer-events: none; z-index: 80; background: radial-gradient(120% 95% at 50% 45%, transparent 62%, rgba(58, 42, 14, .13)); }
+.grain { position: fixed; inset: -96px; pointer-events: none; z-index: 81; opacity: .07; mix-blend-mode: multiply; background: url('/texture/grain.png') 0 0 / 256px 256px; animation: jitter 2.4s steps(1) infinite; will-change: transform; }
+@keyframes jitter { 0% { transform: translate(0, 0) } 25% { transform: translate(-41px, 23px) } 50% { transform: translate(17px, -38px) } 75% { transform: translate(33px, 29px) } }
+
+.wrap { padding-inline: var(--gutter); }
+.dark { background: var(--dark); color: var(--paper); --hair: rgba(236, 229, 211, .2); --hair-2: rgba(236, 229, 211, .55); --ink-2: #B9B09B; --quantum-ink: #ECE5D3; }
+.dark a:hover { color: #E98A72; }
+
+.display { font-family: var(--display); font-weight: 400; line-height: .9; letter-spacing: -.018em; }
+.it { font-style: italic; }
+.mono { font-family: var(--mono); font-feature-settings: 'tnum', 'zero' 0; font-size: .74em; letter-spacing: -.01em; }
+.fraktur { font-family: var(--fraktur); font-weight: 700; letter-spacing: 0; line-height: 1; }
+.num { font-variant-numeric: tabular-nums lining-nums; }
+.dim { color: var(--ink-2); }
+.oxide { color: var(--oxide); }
+.dark .oxide { color: #E98A72; }
+.lead { font-size: clamp(20px, 1.7vw, 26px); line-height: 1.38; }
+.break { overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* ink bleeding into paper */
+.bleed { animation: bleed 1.5s steps(14) both; }
+@keyframes bleed { from { opacity: 0; filter: blur(7px) contrast(1.6); } 60% { opacity: .9; filter: blur(1.4px) contrast(1.25); } to { opacity: 1; filter: none; } }

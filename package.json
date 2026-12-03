@@ -2,7 +2,9 @@
   "name": "planck-fun",
   "private": true,
   "packageManager": "pnpm@10.15.1",
-  "engines": { "node": ">=20.19" },
+  "engines": {
+    "node": ">=20.19"
+  },
   "scripts": {
     "web:dev": "pnpm --filter web dev",
     "web:build": "pnpm --filter web build",
@@ -19,6 +21,7 @@
     "@types/node": "^22",
     "sharp": "^0.35.6",
     "tsx": "^4.23.15",
-    "typescript": "^5.9.0"
+    "typescript": "^5.9.0",
+    "undici": "^6.29.1"
   }
 }

@@ -1,0 +1,16 @@
+[toolchain]
+anchor_version = "0.32.1"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+hohlraum = "Gw6x745AsjGqVZNej29oifea7tQ8AnNMj8gY1g2BxdXr"
+
+[provider]
+cluster = "localnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "cargo test -p hohlraum -- --nocapture"

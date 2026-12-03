@@ -23,8 +23,11 @@ Each entry says what was done and why.
 
 ## Platform
 
-7. **No address lookup table in the pump SDK.** The SDK (4.3.1) does not ship one, so the app takes one from
-   `NEXT_PUBLIC_PUMP_ALT`, and splits into two transactions if the first does not fit in 1,232 bytes.
+7. **No address lookup table in the pump SDK.** The SDK (4.3.1) does not ship one. A public table found on mainnet
+   (`Hyif6eWb…`, run by an unknown party) brings create + first buy + fee + seal from over 1,232 bytes down to 1,146.
+   Entries in such a table can be added but never changed, so it cannot redirect funds. If it is missing, the app
+   falls back to several transactions. Then the first buy is no longer in the same transaction as the create, so
+   another buyer could get in between. Set `NEXT_PUBLIC_PUMP_ALT` to a table you control to avoid relying on it.
 8. **Shared keys come from the global environment.** `RPC_URL` falls back to `SOLANA_RPC_URL`. `OPENAI_API_KEY` is
    read as is. Values are never copied into this repository.
 9. **Local development needs no accounts.** Without `DATABASE_URL` the app uses an embedded Postgres (PGlite) in
@@ -34,3 +37,12 @@ Each entry says what was done and why.
 11. **End-to-end emit runs on a local validator with pump.fun cloned from mainnet.** It spends no real money.
     A small mainnet test is left to the owner.
 12. **Next.js 15 and web3.js v1** as asked, although newer major versions exist.
+13. **Image model.** `gpt-image-1` from the brief does not exist for the key on this machine, so `.env.example` names
+    `gpt-image-2.6-flare`, which made the plates.
+14. **One wallet approval for a withdrawal.** The signature is computed before the buffer exists on chain, so that all
+    transactions can be approved at once as the brief asks. The journal is written first, and after the buffer is
+    confirmed the app looks for other buffers again before it publishes any signature bytes.
+15. **The first seal also opens the vault.** An unopened vault cannot be told apart from a normal address on chain, so
+    `/measure` could not see that tokens are sealed. Opening it costs about 0.0014 SOL of rent.
+16. **`/measure` by `h1…` address needs a hint.** The address is a hash, so the chain cannot be searched for it. The
+    site's index suggests a wallet, and that wallet is then checked on chain. Measuring a mint never asks the index.

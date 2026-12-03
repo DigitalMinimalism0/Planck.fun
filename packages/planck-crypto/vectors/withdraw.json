@@ -1,0 +1,94 @@
+{
+  "cases": [
+    {
+      "name": "sol",
+      "programId": "3566295d3d80af22af804e6f540ca52b5e8d0b2c781a4008b0d486e0d7e04bad",
+      "vaultPda": "36600fad00d16be2e3ae49fbbfa7db731af78b7b8493fbca447a9fca7e9a931d",
+      "recipient": "5570cb914871c74342ff1aa61b1728d89a29587cf85be9e2957eb1b4794dc2a8",
+      "mint": "0000000000000000000000000000000000000000000000000000000000000000",
+      "amount": "1500000000",
+      "nextVaultId": "ec92418bc502b2f697dc5a9869fe86c1f6cbe6413214ac26565b348ed7996a4b",
+      "digest": "afaed846ad5a7e34039231f818af8a9b5e9d851d03712ea1d7797f398d670c44"
+    },
+    {
+      "name": "spl",
+      "programId": "3566295d3d80af22af804e6f540ca52b5e8d0b2c781a4008b0d486e0d7e04bad",
+      "vaultPda": "36600fad00d16be2e3ae49fbbfa7db731af78b7b8493fbca447a9fca7e9a931d",
+      "recipient": "5570cb914871c74342ff1aa61b1728d89a29587cf85be9e2957eb1b4794dc2a8",
+      "mint": "8e216c7d58f7b5d2b647fa0835003caec20d9ec64f81e05f5dbb80b7e6a13a7c",
+      "amount": "123456789",
+      "nextVaultId": "ec92418bc502b2f697dc5a9869fe86c1f6cbe6413214ac26565b348ed7996a4b",
+      "digest": "d0afb4e1641766c2edb95ba0b4752178325453c378c30fbb64855f0d73e2b72e"
+    },
+    {
+      "name": "sol-amount-0",
+      "programId": "3566295d3d80af22af804e6f540ca52b5e8d0b2c781a4008b0d486e0d7e04bad",
+      "vaultPda": "36600fad00d16be2e3ae49fbbfa7db731af78b7b8493fbca447a9fca7e9a931d",
+      "recipient": "5570cb914871c74342ff1aa61b1728d89a29587cf85be9e2957eb1b4794dc2a8",
+      "mint": "0000000000000000000000000000000000000000000000000000000000000000",
+      "amount": "0",
+      "nextVaultId": "ec92418bc502b2f697dc5a9869fe86c1f6cbe6413214ac26565b348ed7996a4b",
+      "digest": "f37189d3f9aaded89f9c5cc0ce2a174affaa346f22a16d55fb2e69b7df7c160c"
+    },
+    {
+      "name": "spl-amount-0",
+      "programId": "3566295d3d80af22af804e6f540ca52b5e8d0b2c781a4008b0d486e0d7e04bad",
+      "vaultPda": "36600fad00d16be2e3ae49fbbfa7db731af78b7b8493fbca447a9fca7e9a931d",
+      "recipient": "5570cb914871c74342ff1aa61b1728d89a29587cf85be9e2957eb1b4794dc2a8",
+      "mint": "8e216c7d58f7b5d2b647fa0835003caec20d9ec64f81e05f5dbb80b7e6a13a7c",
+      "amount": "0",
+      "nextVaultId": "ec92418bc502b2f697dc5a9869fe86c1f6cbe6413214ac26565b348ed7996a4b",
+      "digest": "d9ef256ebef89780dabf3faf6a776063ae6d4c0da892101408c696437777e415"
+    },
+    {
+      "name": "sol-amount-1",
+      "programId": "3566295d3d80af22af804e6f540ca52b5e8d0b2c781a4008b0d486e0d7e04bad",
+      "vaultPda": "36600fad00d16be2e3ae49fbbfa7db731af78b7b8493fbca447a9fca7e9a931d",
+      "recipient": "5570cb914871c74342ff1aa61b1728d89a29587cf85be9e2957eb1b4794dc2a8",
+      "mint": "0000000000000000000000000000000000000000000000000000000000000000",
+      "amount": "1",
+      "nextVaultId": "ec92418bc502b2f697dc5a9869fe86c1f6cbe6413214ac26565b348ed7996a4b",
+      "digest": "40ce76626c4b648a8b582833e3d24cc6f12c11bef3440da232f169acbf8b0518"
+    },
+    {
+      "name": "sol-amount-byte-order",
+      "programId": "3566295d3d80af22af804e6f540ca52b5e8d0b2c781a4008b0d486e0d7e04bad",
+      "vaultPda": "36600fad00d16be2e3ae49fbbfa7db731af78b7b8493fbca447a9fca7e9a931d",
+      "recipient": "5570cb914871c74342ff1aa61b1728d89a29587cf85be9e2957eb1b4794dc2a8",
+      "mint": "0000000000000000000000000000000000000000000000000000000000000000",
+      "amount": "72623859790382856",
+      "nextVaultId": "ec92418bc502b2f697dc5a9869fe86c1f6cbe6413214ac26565b348ed7996a4b",
+      "digest": "21b8abc300237c94dc9327cb49bd16ad6be693b6f76532fd0e75248b28adfb87"
+    },
+    {
+      "name": "sol-amount-u64-max",
+      "programId": "3566295d3d80af22af804e6f540ca52b5e8d0b2c781a4008b0d486e0d7e04bad",
+      "vaultPda": "36600fad00d16be2e3ae49fbbfa7db731af78b7b8493fbca447a9fca7e9a931d",
+      "recipient": "5570cb914871c74342ff1aa61b1728d89a29587cf85be9e2957eb1b4794dc2a8",
+      "mint": "0000000000000000000000000000000000000000000000000000000000000000",
+      "amount": "18446744073709551615",
+      "nextVaultId": "ec92418bc502b2f697dc5a9869fe86c1f6cbe6413214ac26565b348ed7996a4b",
+      "digest": "e9dc112e28f58e2267cc40895620c7fc6226e379c60a3d2c2168d11a328e0f83"
+    },
+    {
+      "name": "spl-amount-u64-max",
+      "programId": "3566295d3d80af22af804e6f540ca52b5e8d0b2c781a4008b0d486e0d7e04bad",
+      "vaultPda": "36600fad00d16be2e3ae49fbbfa7db731af78b7b8493fbca447a9fca7e9a931d",
+      "recipient": "5570cb914871c74342ff1aa61b1728d89a29587cf85be9e2957eb1b4794dc2a8",
+      "mint": "8e216c7d58f7b5d2b647fa0835003caec20d9ec64f81e05f5dbb80b7e6a13a7c",
+      "amount": "18446744073709551615",
+      "nextVaultId": "ec92418bc502b2f697dc5a9869fe86c1f6cbe6413214ac26565b348ed7996a4b",
+      "digest": "6a3eb9e12dfd0adbc774cdeb7897efa544a4b73d25a8abdc1ef5a3ab1ff02796"
+    },
+    {
+      "name": "sol-other-next",
+      "programId": "3566295d3d80af22af804e6f540ca52b5e8d0b2c781a4008b0d486e0d7e04bad",
+      "vaultPda": "36600fad00d16be2e3ae49fbbfa7db731af78b7b8493fbca447a9fca7e9a931d",
+      "recipient": "5570cb914871c74342ff1aa61b1728d89a29587cf85be9e2957eb1b4794dc2a8",
+      "mint": "0000000000000000000000000000000000000000000000000000000000000000",
+      "amount": "1500000000",
+      "nextVaultId": "f6f3914cd8012d2e00aa4b17bfa40702da1cb738319c87076489228039891251",
+      "digest": "fda9ccd35b9f1a325dac4400a5f917a8d50b9184cfed69b051326b10dcef9587"
+    }
+  ]
+}

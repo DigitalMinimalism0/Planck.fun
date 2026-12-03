@@ -1,0 +1,44 @@
+[package]
+name = "hohlraum"
+version = "0.1.0"
+description = "Hash-locked one-time vaults (WOTS, SHA-256) for Planck.fun"
+edition = "2021"
+license = "MIT"
+
+[lib]
+# Without "lib" the linker can drop unused code, which makes deployment about a third cheaper.
+crate-type = ["cdylib"]
+name = "hohlraum"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
+anchor-debug = []
+custom-heap = []
+custom-panic = []
+
+[dependencies]
+anchor-lang = "=0.32.1"
+anchor-spl = { version = "=0.32.1", default-features = false, features = ["token", "token_2022", "associated_token"] }
+bytemuck = { version = "1", features = ["derive", "min_const_generics"] }
+solana-sha256-hasher = { version = "2", features = ["sha2"] }
+
+# litesvm follows the current Agave VM, so its Solana crates are newer than Anchor's.
+# The tests talk to the compiled .so and never import this crate, so the two sets do not meet.
+[dev-dependencies]
+litesvm = "0.18.3"
+solana-account = "4"
+solana-address = { version = "2.7", features = ["curve25519", "decode"] }
+solana-compute-budget-interface = "3"
+solana-instruction = "3"
+solana-keypair = "3"
+solana-message = "4"
+solana-signer = "3"
+solana-transaction = "4"
+sha2 = "0.10"
+hex = "0.4"
+serde_json = "1"
