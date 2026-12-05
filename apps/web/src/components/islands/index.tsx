@@ -34,3 +34,6 @@ export const DeskIsland = () => <Island comp={Desk} props={none} fallback={<Desk
 
 const Mine = lazy(() => import('@/components/me/MyCoins'));
 export const MineIsland = () => <Island comp={Mine} props={none} fallback={<MineShell />} />;
+
+const Admin = lazy(() => import('@/components/admin/AdminDesk'));
+export const AdminIsland = () => <Island comp={Admin} props={none} fallback={<div className="skel" style={{ height: 240 }} aria-busy="true" aria-label="Loading" />} />;

@@ -1,6 +1,6 @@
 import 'server-only';
 import { unstable_cache } from 'next/cache';
-import { count, desc, eq, gte, isNotNull, ne } from 'drizzle-orm';
+import { and, count, desc, eq, gte, isNotNull, ne } from 'drizzle-orm';
 import { PublicKey } from '@solana/web3.js';
 import { db, schema } from '@/db';
 import { isChain, isEvmAddress, type ChainId } from '../chains';
@@ -81,11 +81,12 @@ async function pairsOf(list: MarketState[]): Promise<Map<string, Pair>> {
 }
 
 /** Other launch tools host images on plain https. Those are only shown for the platform's own coins. */
-const imageOf = (r: Row) => ipfsUrl(r.image) || (isPlatformWallet(r.creator) && /^https:\/\//.test(r.image) ? r.image : '');
+const isPlatform = (r: Row) => r.platform || isPlatformWallet(r.creator);
+const imageOf = (r: Row) => ipfsUrl(r.image) || (isPlatform(r) && /^https:\/\//.test(r.image) ? r.image : '');
 
 const summary = (r: Row, market: MarketState | null, day?: Day, pair: Pair | null = null): CoinSummary => ({
   chain: isChain(r.chain) ? r.chain : 'solana', mint: r.mint, name: r.name, symbol: r.symbol, description: r.description, imageUrl: imageOf(r), metadataUri: r.metadataUri,
-  creator: r.creator, platform: isPlatformWallet(r.creator), planckAddress: r.planckAddress, digest: r.digest, signature: r.signature, createdAt: new Date(r.createdAt).toISOString(),
+  creator: r.creator, platform: isPlatform(r), planckAddress: r.planckAddress, digest: r.digest, signature: r.signature, createdAt: new Date(r.createdAt).toISOString(),
   twitter: r.twitter, sealed: r.vaultPda !== null, sealedAmount: r.sealedAmount, vaultPda: r.vaultPda, market, pair,
   spark: day?.spark ?? [], change24h: day?.change ?? null, volume24h: day?.volume ?? 0,
 });
@@ -98,8 +99,8 @@ export const COINS = 'coins';
 // Newest 500 coins with market data, shared by every visitor for 15 seconds.
 const allCoins = unstable_cache(async (): Promise<CoinSummary[]> => {
   await syncPlatform();
-  return withMarket(await (await db()).select().from(schema.coins).orderBy(desc(schema.coins.createdAt)).limit(500));
-}, ['coins-v5'], { revalidate: 15, tags: [COINS] });
+  return withMarket(await (await db()).select().from(schema.coins).where(eq(schema.coins.hidden, false)).orderBy(desc(schema.coins.createdAt)).limit(500));
+}, ['coins-v6'], { revalidate: 15, tags: [COINS] });
 
 async function withMarket(rows: Row[]): Promise<CoinSummary[]> {
   const m = await marketOf(rows);
@@ -112,7 +113,7 @@ async function withMarket(rows: Row[]): Promise<CoinSummary[]> {
 /** Every coin of one creator, read now: whoever has just launched wants to see it. */
 export async function coinsBy(creator: string): Promise<CoinSummary[]> {
   if (isPlatformWallet(creator)) await syncPlatform();
-  return withMarket(await (await db()).select().from(schema.coins).where(eq(schema.coins.creator, creator)).orderBy(desc(schema.coins.createdAt)).limit(200));
+  return withMarket(await (await db()).select().from(schema.coins).where(and(eq(schema.coins.creator, creator), eq(schema.coins.hidden, false))).orderBy(desc(schema.coins.createdAt)).limit(200));
 }
 
 export async function listCoins({ sort = 'newest', q = '', limit = 60, chain }: { sort?: CoinSort; q?: string; limit?: number; chain?: ChainId } = {}): Promise<CoinSummary[]> {
@@ -144,11 +145,11 @@ export async function getCoin(mint: string): Promise<CoinSummary | null> {
       const find = async () => (await (await db()).select().from(schema.coins).where(eq(schema.coins.mint, m)).limit(1))[0];
       let r = await find();
       if (!r && !isEvmAddress(m)) { await syncPlatform(); r = await find(); } // a new platform coin may not be listed yet
-      if (!r) return null;
+      if (!r || r.hidden) return null;
       const [market, day, usd] = await Promise.all([marketOf([r]), lastDay().catch(() => new Map<string, Day>()), allUsd()]);
       const x = market.get(m) ?? null;
       return summary(r, withUsd(x, usdOf(usd, r)), day.get(m), x ? (await pairsOf([x])).get(x.quoteMint) : null);
-    }, ['coin-v5', m], { revalidate: 15 })();
+    }, ['coin-v6', m], { revalidate: 15, tags: [COINS] })();
   } catch { return null; }
 }
 
@@ -157,15 +158,15 @@ export const getStats = async (): Promise<SiteStats> => {
 };
 const stats = unstable_cache(async (): Promise<SiteStats> => {
   const d = await db();
-  const since = new Date(Date.now() - 86_400_000);
+  const since = new Date(Date.now() - 86_400_000), shown = eq(schema.coins.hidden, false);
   const [a, b, c, e] = await Promise.all([
-    d.select({ n: count() }).from(schema.coins).where(gte(schema.coins.createdAt, since)),
-    d.select({ n: count() }).from(schema.coins),
-    d.select({ n: count() }).from(schema.coins).where(isNotNull(schema.coins.vaultPda)),
-    d.select({ n: count() }).from(schema.coins).where(ne(schema.coins.planckAddress, '')),
+    d.select({ n: count() }).from(schema.coins).where(and(shown, gte(schema.coins.createdAt, since))),
+    d.select({ n: count() }).from(schema.coins).where(shown),
+    d.select({ n: count() }).from(schema.coins).where(and(shown, isNotNull(schema.coins.vaultPda))),
+    d.select({ n: count() }).from(schema.coins).where(and(shown, ne(schema.coins.planckAddress, ''))),
   ]);
   return { emitted24h: a[0].n, emittedTotal: b[0].n, sealedTotal: c[0].n, signedTotal: e[0].n };
-}, ['stats-v2'], { revalidate: 15, tags: [COINS] });
+}, ['stats-v3'], { revalidate: 15, tags: [COINS] });
 
 /** Totals, the day's volume in dollars, and the newest trades of the last day. Only trades this site has already read. */
 export async function getPulse(): Promise<Pulse> {

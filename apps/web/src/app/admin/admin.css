@@ -1,0 +1,29 @@
+/* The admin page. Kept apart from globals.css: only admins ever load it. */
+.adm-gate { display: grid; justify-items: center; text-align: center; gap: 10px; padding: 40px 20px 44px; max-width: 520px; margin: 0 auto; color: var(--ink-2); }
+.adm-gate > svg { color: var(--blue); }
+.adm-gate h2 { margin: 0; font-size: 24px; color: var(--ink); }
+.adm-gate p { margin: 0; max-width: 40ch; }
+.adm-who { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-radius: var(--r2); background: var(--pale); border: 1px solid var(--line); color: var(--ink-2); font-size: 14px; }
+.adm-who > svg { color: var(--blue); flex: none; }
+.adm-who > span { flex: 1; min-width: 0; }
+.adm-who b { color: var(--ink); }
+.adm-list { padding: 18px; display: grid; gap: 12px; }
+.adm-list h2 { margin: 0; font-size: 18px; }
+.adm-list input { min-height: 44px; }
+.adm-list .btn { min-height: 44px; }
+.adm-ok { margin: 0; color: var(--up); font-weight: 500; font-size: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.adm-search { flex-wrap: nowrap; gap: 6px; }
+.adm-search input { width: min(320px, 60vw); min-height: 36px; }
+.adm-search .btn { min-height: 36px; padding: 0 10px; }
+.adm-tabs { display: flex; gap: 4px; flex-wrap: wrap; padding: 12px 16px 4px; }
+.adm-tabs button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--card); color: var(--ink-2); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.adm-tabs button span { font-size: 12px; color: var(--ink-3); }
+.adm-tabs button.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+.adm-tabs button.on span { color: var(--on-blue); }
+.adm-tbl td:first-child, .adm-tbl th:first-child { text-align: left; }
+.adm-tbl .nm { display: flex; align-items: center; gap: 10px; }
+.adm-tbl tr.is-hidden td { background: var(--sink); }
+.adm-tbl tr.is-hidden .nm b { color: var(--ink-3); text-decoration: line-through; }
+.adm-tags, .adm-acts { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.tag--warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+.tag--up { background: var(--up-bg); color: var(--up); border-color: transparent; }

@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   title: { default: title, template: '%s — Planck.fun' }, description,
   openGraph: { title, description, siteName: 'Planck.fun', type: 'website', images: ['/og.jpg'] },
   icons: { icon: [{ url: '/icon.svg', type: 'image/svg+xml' }, { url: '/favicon.ico', sizes: 'any' }, { url: '/icon-192.png', sizes: '192x192', type: 'image/png' }, { url: '/icon-512.png', sizes: '512x512', type: 'image/png' }], apple: '/apple-touch-icon.png' },
-  twitter: { card: 'summary_large_image', images: ['/og.jpg'] },
+  twitter: { card: 'summary_large_image', site: '@Planck_Fun', images: ['/og.jpg'] },
 };
 export const viewport: Viewport = { themeColor: '#F2F3FE', width: 'device-width', initialScale: 1 };
 

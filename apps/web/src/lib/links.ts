@@ -3,7 +3,7 @@ const REPO = 'https://github.com/PlanckFun/Planck.fun';
 const COMMIT = '4038853c8dfce4cef1b2c55bc816acfd1639d990';
 
 export const LINKS = {
-  x: 'https://x.com/Planckdotfun',
+  x: 'https://x.com/Planck_Fun',
   github: REPO,
   /** Where the quoted code is. */
   source: `${REPO}/tree/${COMMIT}`,

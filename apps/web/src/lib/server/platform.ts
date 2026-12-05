@@ -9,6 +9,7 @@ import { findCreates, signersOf, type Created } from '../shared/pump';
 import { fetchCidJson } from './ipfs';
 import { connection, patient } from './rpc';
 import { isDemo } from './demo';
+import { HttpError } from './http';
 
 const EVERY = 10_000, WAIT = 2_500, MAX_TX = 300, BATCH = 2, PAGE = 1000, MAX_BYTES = 200_000;
 const text = (x: unknown, n: number) => (typeof x === 'string' ? x.slice(0, n) : '');
@@ -95,4 +96,67 @@ export async function syncPlatform(): Promise<void> {
   let t: ReturnType<typeof setTimeout> | undefined;
   await Promise.race([last.p, new Promise<void>((r) => { t = setTimeout(r, WAIT); })]);
   clearTimeout(t);
+}
+
+const META_PROGRAM = new PublicKey('metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s');
+const OLDEST_PAGES = 20;
+
+/** Name, symbol and metadata link as the chain keeps them: Metaplex for older pump coins, the mint itself for Token-2022 ones. */
+async function onChainMeta(mint: PublicKey): Promise<{ name: string; symbol: string; uri: string } | null> {
+  const c = connection();
+  const [pda] = PublicKey.findProgramAddressSync([Buffer.from('metadata'), META_PROGRAM.toBuffer(), mint.toBuffer()], META_PROGRAM);
+  const info = await patient(() => c.getAccountInfo(pda, 'confirmed'));
+  if (info && info.data.length > 69) {
+    const d = info.data;
+    let o = 65; // key, update authority, mint
+    const str = () => { const n = d.readUInt32LE(o); o += 4; const s = d.subarray(o, o + n).toString('utf8').replace(/\0+$/, '').trim(); o += n; return s; };
+    try { const name = str(), symbol = str(), uri = str(); return { name, symbol, uri }; } catch { /* fall through */ }
+  }
+  const { getTokenMetadata, TOKEN_2022_PROGRAM_ID } = await import('@solana/spl-token');
+  const t = await getTokenMetadata(c, mint, 'confirmed', TOKEN_2022_PROGRAM_ID).catch(() => null);
+  return t ? { name: t.name, symbol: t.symbol, uri: t.uri } : null;
+}
+
+/**
+ * Lists a pump.fun coin as a platform coin, by its address. An admin action: anyone's coin can be listed this way.
+ * The create transaction is looked up so that the coin carries its real launch time; a coin with a very long history
+ * is listed from what the chain says about it now.
+ */
+export async function listPumpCoin(address: string): Promise<{ mint: string; name: string; symbol: string; added: boolean }> {
+  const mint = new PublicKey(address), m = mint.toBase58(), c = connection(), d = await db();
+  const have = (await d.select().from(schema.coins).where(eq(schema.coins.mint, m)).limit(1))[0];
+  if (have) {
+    await d.update(schema.coins).set({ platform: true, hidden: false }).where(eq(schema.coins.mint, m));
+    return { mint: m, name: have.name, symbol: have.symbol, added: false };
+  }
+  const { PUMP_SDK, bondingCurvePda } = await import('@pump-fun/pump-sdk');
+  const curveInfo = await patient(() => c.getAccountInfo(bondingCurvePda(m), 'confirmed'));
+  if (!curveInfo) throw new HttpError(400, 'pump.fun has no coin at this address.');
+  const curve = PUMP_SDK.decodeBondingCurve(curveInfo);
+
+  // The oldest transaction of the mint is its creation.
+  let oldest: ConfirmedSignatureInfo | undefined;
+  for (let i = 0, before: string | undefined; i < OLDEST_PAGES; i++) {
+    const page = await patient(() => c.getSignaturesForAddress(mint, { limit: PAGE, before }, 'confirmed'));
+    if (page.length) oldest = page[page.length - 1];
+    if (page.length < PAGE) break;
+    if (i === OLDEST_PAGES - 1) oldest = undefined; // still not at the start
+    before = page[page.length - 1].signature;
+  }
+  const tx = oldest && !oldest.err ? await patient(() => c.getTransaction(oldest!.signature, { maxSupportedTransactionVersion: 1, commitment: 'confirmed' })) : null;
+  const made = tx ? findCreates(tx).find((x) => x.mint === m) : undefined;
+
+  const base = made ?? await (async () => {
+    const meta = await onChainMeta(mint);
+    if (!meta) throw new HttpError(400, 'The name of this coin could not be read from the chain.');
+    return { mint: m, ...meta, creator: curve.creator.toBase58() };
+  })();
+  const name = base.name.slice(0, 64), symbol = base.symbol.slice(0, 16);
+  const slot = made && tx ? tx.slot : await patient(() => c.getSlot('confirmed'));
+  const at = made && tx?.blockTime ? tx.blockTime * 1000 : oldest?.blockTime ? oldest.blockTime * 1000 : Date.now();
+  await d.insert(schema.coins).values({
+    mint: m, name, symbol, metadataUri: base.uri, creator: base.creator, ...(await details({ ...base, name, symbol })),
+    signature: made && oldest ? oldest.signature : `admin:${m}`, slot, createdAt: new Date(at), platform: true,
+  }).onConflictDoUpdate({ target: schema.coins.mint, set: { platform: true, hidden: false } });
+  return { mint: m, name, symbol, added: true };
 }

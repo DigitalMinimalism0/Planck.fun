@@ -1,4 +1,4 @@
-import { bigint, doublePrecision, index, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { bigint, boolean, doublePrecision, index, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 
 /** Coins confirmed on chain. A cache and an index: everything here can be rebuilt from the chains and IPFS. */
 export const coins = pgTable('coins', {
@@ -22,6 +22,10 @@ export const coins = pgTable('coins', {
   vaultPda: text('vault_pda'),
   sealedAmount: text('sealed_amount'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  /** Taken off the board by an admin. Kept, so that a sync never lists it again, and so that it can be put back. */
+  hidden: boolean('hidden').notNull().default(false),
+  /** Listed by an admin as a platform coin, whoever created it. Coins of the platform wallets are platform coins anyway. */
+  platform: boolean('platform').notNull().default(false),
 }, (t) => [
   index('coins_created_at_idx').on(t.createdAt),
   index('coins_creator_idx').on(t.creator),
