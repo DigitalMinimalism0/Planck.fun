@@ -15,7 +15,7 @@ use anchor_spl::{
 
 pub mod wots;
 
-declare_id!("Gw6x745AsjGqVZNej29oifea7tQ8AnNMj8gY1g2BxdXr");
+declare_id!("EyQscuZ7F51wuLUSk1Ht64VfAqoF4YY1QqjRx3S1Go2U");
 
 #[constant]
 pub const VAULT_SEED: &[u8] = b"hohlraum";

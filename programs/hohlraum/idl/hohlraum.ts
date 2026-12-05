@@ -5,7 +5,7 @@
  * IDL can be found at `target/idl/hohlraum.json`.
  */
 export type Hohlraum = {
-  "address": "Gw6x745AsjGqVZNej29oifea7tQ8AnNMj8gY1g2BxdXr",
+  "address": "EyQscuZ7F51wuLUSk1Ht64VfAqoF4YY1QqjRx3S1Go2U",
   "metadata": {
     "name": "hohlraum",
     "version": "0.1.0",

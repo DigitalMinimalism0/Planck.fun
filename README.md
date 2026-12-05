@@ -40,7 +40,7 @@ It does three things (on the site they are called **Launch**, **Vault** and **Ve
 5 December 2026.
 
 - The site is at https://www.planck.fun. `pnpm live:check` looks at it from outside and says what works.
-- The vault program is on Solana mainnet at `Gw6x745AsjGqVZNej29oifea7tQ8AnNMj8gY1g2BxdXr`. It has not been audited, and
+- The vault program is on Solana mainnet at `EyQscuZ7F51wuLUSk1Ht64VfAqoF4YY1QqjRx3S1Go2U`. It has not been audited, and
   its upgrade key has not been given up.
 - Launching, locking and withdrawing have been tested on a local copy of Solana. They have not been tried with real money
   on mainnet.

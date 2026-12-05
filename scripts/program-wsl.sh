@@ -39,7 +39,10 @@ case "$1" in
 ' "$PLANCK_RPC" | curl -sS --max-time 30 -K - -H 'content-type: application/json' --data-binary "$2" ;;
   deploy)
     config "$(expand "$2")"
-    solana -C "$CONF" program deploy --use-rpc --max-sign-attempts 200 target/deploy/hohlraum.so --program-id "$KEY" ;;   # slow RPC plans need many rounds
+    # The buffer's key is kept in a file until the deploy is through, so a deploy that stopped goes on where it was.
+    BUF=target/deploy/hohlraum-buffer.json
+    [ -f "$BUF" ] || solana-keygen new --silent --no-bip39-passphrase -o "$BUF" >/dev/null
+    solana -C "$CONF" program deploy --use-rpc --max-sign-attempts 200 target/deploy/hohlraum.so --program-id "$KEY" --buffer "$BUF" && rm -f "$BUF" ;;   # slow RPC plans need many rounds
   reclaim)
     config "$(expand "$2")"
     solana -C "$CONF" program close --buffers ;;

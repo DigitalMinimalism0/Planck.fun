@@ -1,9 +1,10 @@
 # Puts the deployer's private key into a Solana CLI keypair file inside WSL, outside this repository.
 #   pwsh -NoProfile -File scripts/import-deployer.ps1
+#   pwsh -NoProfile -File scripts/import-deployer.ps1 -Name planck-deployer-2.json    (another file name, for a second wallet)
 #   pwsh -NoProfile -File scripts/import-deployer.ps1 -SelfTest    (uses a throwaway key and removes it)
 # The key is typed or pasted at a hidden prompt. It is never printed, never on a command line, never in the project.
 # Accepts what wallets export: base58 (Phantom, Solflare, Backpack) or a [1,2,...] list of 64 numbers.
-param([switch]$SelfTest)
+param([switch]$SelfTest, [ValidatePattern('^[A-Za-z0-9._-]+\.json$')][string]$Name = 'planck-deployer.json')
 $ErrorActionPreference = 'Stop'
 $OutputEncoding = [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 $distro = if ($env:WSL_DISTRO) { $env:WSL_DISTRO } else { 'Ubuntu-24.04' }
@@ -60,7 +61,7 @@ if ($SelfTest) {
   exit 0
 }
 
-$path = '/root/.config/solana/planck-deployer.json'
+$path = "/root/.config/solana/$Name"
 try {
   Invoke-Wsl "test ! -e $path"
   if ($LASTEXITCODE -ne 0) { throw "$path exists already. Nothing was changed." }

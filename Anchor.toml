@@ -6,10 +6,10 @@ resolution = true
 skip-lint = false
 
 [programs.localnet]
-hohlraum = "Gw6x745AsjGqVZNej29oifea7tQ8AnNMj8gY1g2BxdXr"
+hohlraum = "EyQscuZ7F51wuLUSk1Ht64VfAqoF4YY1QqjRx3S1Go2U"
 
 [programs.mainnet]
-hohlraum = "Gw6x745AsjGqVZNej29oifea7tQ8AnNMj8gY1g2BxdXr"
+hohlraum = "EyQscuZ7F51wuLUSk1Ht64VfAqoF4YY1QqjRx3S1Go2U"
 
 [provider]
 cluster = "localnet"

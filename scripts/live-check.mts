@@ -9,7 +9,7 @@
 process.removeAllListeners('warning'); // the proxy helper's "experimental" notice is noise here
 await import('./dev-proxy.mjs');
 
-const PROGRAM = 'Gw6x745AsjGqVZNej29oifea7tQ8AnNMj8gY1g2BxdXr';
+const PROGRAM = 'EyQscuZ7F51wuLUSk1Ht64VfAqoF4YY1QqjRx3S1Go2U';
 const site = (process.argv[2] || 'https://www.planck.fun').replace(/\/+$/, '');
 let bad = 0;
 const ok = (what: string, more = '') => console.log(`  ok    ${what}${more ? `  (${more})` : ''}`);
@@ -54,8 +54,18 @@ await check('Solana node, through /api/rpc', async () => {
   return `slot ${j.result}`;
 });
 await check('the vault program is on chain', async () => {
-  const r = await post('/api/rpc', { jsonrpc: '2.0', id: 1, method: 'getAccountInfo', params: [PROGRAM, { encoding: 'base64', dataSlice: { offset: 0, length: 0 } }] }), j: any = await r.json().catch(() => null);
-  must(j?.result?.value?.executable === true, j?.error?.message ?? 'the account is not a program');
+  const info = async (address: string, opts: object) => { const r = await post('/api/rpc', { jsonrpc: '2.0', id: 1, method: 'getAccountInfo', params: [address, opts] }), j: any = await r.json().catch(() => null); must(!j?.error, j?.error?.message ?? ''); return j?.result?.value; };
+  const program = await info(PROGRAM, { encoding: 'jsonParsed' });
+  must(program?.executable === true, 'the account is not a program');
+  // A closed program keeps this account, still marked executable. Only its code account is gone.
+  const code = program?.data?.parsed?.info?.programData;
+  must(typeof code === 'string', 'the program names no code account');
+  must(await info(code, { encoding: 'base64', dataSlice: { offset: 0, length: 0 } }), 'the program was closed: its code account is gone. It has to be deployed again at a new address');
+});
+await check('the site uses this vault program', async () => {
+  const chunks = [...new Set([...home.matchAll(/\/_next\/static\/chunks\/[^"]+\.js/g)].map((m) => m[0]))];
+  for (const c of chunks) if ((await (await get(c)).text()).includes(PROGRAM)) return;
+  throw new Error(`the site was built with another NEXT_PUBLIC_HOHLRAUM_PROGRAM_ID than ${PROGRAM}`);
 });
 for (const [chain, id] of [['bsc', 56], ['robinhood', 4663]] as const) {
   await check(`${chain} node, through /api/evm/${chain}`, async () => {
