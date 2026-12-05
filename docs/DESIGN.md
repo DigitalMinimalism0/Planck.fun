@@ -12,8 +12,8 @@ lavender mosaic.
   and in the menu, never widely spaced.
 - Pictures: greyscale sources in `apps/web/art`, turned into prints by `python apps/web/art/make.py`. The same script
   makes the mosaic, the icons and the mark. One cell of a print is 3 px. Prints are shown 1:1 where the layout allows.
-- The hero is a live WebGL print, 420 px high so that the board starts on the first screen. Without WebGL, or with
-  reduced motion, it is the still picture.
+- The hero is a live WebGL print, 420 px high so that the board starts on the first screen. Without WebGL, without a
+  graphics chip, or with reduced motion, it is the still picture.
 - The mark is a P made of squares. One square leaves its corner.
 - The strip of cells on every coin is drawn from the digest that was signed.
 - Corners 4 to 8 px. Soft shadows only under cards. No gradients on buttons, no glow.

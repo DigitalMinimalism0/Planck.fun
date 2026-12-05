@@ -21,8 +21,11 @@ void main(){
 
 export interface PrintOptions { cols: number; rows: number; coin: [number, number] }
 export function mountPrint(canvas: HTMLCanvasElement, map: HTMLImageElement, o: PrintOptions, onReady: () => void): () => void {
-  const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
+  // Without a graphics chip the picture would be drawn by the processor, many times a second. The still one stays then.
+  const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true });
   if (!gl) return () => {};
+  const info = gl.getExtension('WEBGL_debug_renderer_info'); // some browsers hand out a software renderer all the same
+  if (info && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)))) { gl.getExtension('WEBGL_lose_context')?.loseContext(); return () => {}; }
   const sh = (k: number, s: string) => { const x = gl.createShader(k)!; gl.shaderSource(x, s); gl.compileShader(x); return x; };
   const pr = gl.createProgram()!;
   gl.attachShader(pr, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(pr);
