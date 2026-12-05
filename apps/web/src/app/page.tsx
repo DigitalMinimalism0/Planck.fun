@@ -41,9 +41,9 @@ export default async function Home() {
       <section className="trio" aria-labelledby="how">
         <h2 id="how">How a launch works</h2>
         <ol>
-          <li><Print n="pinch" w={360} h={240} /><h3>Make it</h3><p>Pick a chain and connect a wallet. Add a picture, a name and a ticker. That is all.</p></li>
-          <li><Print n="press" w={360} h={240} /><h3>Launch it</h3><p>Your browser signs the coin in the background. You approve once, and it trades on pump.fun, Flap or Pons.</p></li>
-          <li><Print n="cup" w={360} h={240} /><h3>Keep it</h3><p>Claim your creator fees here. On Solana, lock your own tokens in a vault that a stolen wallet cannot open.</p></li>
+          <li><Link href="/emit"><Print n="pinch" w={360} h={240} /><h3>Make it</h3><p>Pick a chain and connect a wallet. Add a picture, a name and a ticker. That is all.</p><span className="trio-go">Open the launch form<IconArrow size={15} /></span></Link></li>
+          <li><Link href="/annalen#sign"><Print n="press" w={360} h={240} /><h3>Launch it</h3><p>Your browser signs the coin in the background. You approve once, and it trades on pump.fun, Flap or Pons.</p><span className="trio-go">See each step, with its code<IconArrow size={15} /></span></Link></li>
+          <li><Link href="/hohlraum"><Print n="cup" w={360} h={240} /><h3>Keep it</h3><p>Claim your creator fees here. On Solana, lock your own tokens in a vault that a stolen wallet cannot open.</p><span className="trio-go">Try the vault demo<IconArrow size={15} /></span></Link></li>
         </ol>
       </section>
     </div>
