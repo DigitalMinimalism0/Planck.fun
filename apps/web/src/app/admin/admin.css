@@ -27,3 +27,8 @@
 .adm-tags, .adm-acts { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .tag--warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
 .tag--up { background: var(--up-bg); color: var(--up); border-color: transparent; }
+.adm-ca { border: 1.5px solid var(--line-2); border-radius: 10px; padding: 0 12px; background: var(--sink); font-family: var(--mono, ui-monospace, monospace); font-size: 14px; }
+.adm-ca:focus { border-color: var(--blue); background: #fff; outline: none; box-shadow: 0 0 0 3px var(--pale); }
+/* Buttons above the picture on the fee panel stay readable. */
+.fees .fees-b { position: relative; z-index: 1; }
+.fees .btn--white:disabled { background: rgba(12, 14, 43, .55); color: rgba(255, 255, 255, .85); }

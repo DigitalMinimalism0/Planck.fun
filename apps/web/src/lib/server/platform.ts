@@ -99,7 +99,7 @@ export async function syncPlatform(): Promise<void> {
 }
 
 const META_PROGRAM = new PublicKey('metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s');
-const OLDEST_PAGES = 20;
+const OLDEST_PAGES = 5;
 
 /** Name, symbol and metadata link as the chain keeps them: Metaplex for older pump coins, the mint itself for Token-2022 ones. */
 async function onChainMeta(mint: PublicKey): Promise<{ name: string; symbol: string; uri: string } | null> {
@@ -134,16 +134,18 @@ export async function listPumpCoin(address: string): Promise<{ mint: string; nam
   if (!curveInfo) throw new HttpError(400, 'pump.fun has no coin at this address.');
   const curve = PUMP_SDK.decodeBondingCurve(curveInfo);
 
-  // The oldest transaction of the mint is its creation.
-  let oldest: ConfirmedSignatureInfo | undefined;
-  for (let i = 0, before: string | undefined; i < OLDEST_PAGES; i++) {
-    const page = await patient(() => c.getSignaturesForAddress(mint, { limit: PAGE, before }, 'confirmed'));
-    if (page.length) oldest = page[page.length - 1];
-    if (page.length < PAGE) break;
-    if (i === OLDEST_PAGES - 1) oldest = undefined; // still not at the start
-    before = page[page.length - 1].signature;
-  }
-  const tx = oldest && !oldest.err ? await patient(() => c.getTransaction(oldest!.signature, { maxSupportedTransactionVersion: 1, commitment: 'confirmed' })) : null;
+  // The oldest transaction of the mint is its creation. Only a bonus: it gives the real launch time, and free nodes often refuse it.
+  let oldest: ConfirmedSignatureInfo | undefined, tx: VersionedTransactionResponse | null = null;
+  try {
+    for (let i = 0, before: string | undefined; i < OLDEST_PAGES; i++) {
+      const page = await c.getSignaturesForAddress(mint, { limit: PAGE, before }, 'confirmed');
+      if (page.length) oldest = page[page.length - 1];
+      if (page.length < PAGE) break;
+      if (i === OLDEST_PAGES - 1) oldest = undefined; // still not at the start
+      before = page[page.length - 1].signature;
+    }
+    if (oldest && !oldest.err) tx = await c.getTransaction(oldest.signature, { maxSupportedTransactionVersion: 1, commitment: 'confirmed' });
+  } catch (e) { oldest = undefined; console.warn('[admin list] no history:', e instanceof Error ? e.message.slice(0, 120) : e); }
   const made = tx ? findCreates(tx).find((x) => x.mint === m) : undefined;
 
   const base = made ?? await (async () => {
@@ -152,7 +154,7 @@ export async function listPumpCoin(address: string): Promise<{ mint: string; nam
     return { mint: m, ...meta, creator: curve.creator.toBase58() };
   })();
   const name = base.name.slice(0, 64), symbol = base.symbol.slice(0, 16);
-  const slot = made && tx ? tx.slot : await patient(() => c.getSlot('confirmed'));
+  const slot = made && tx ? tx.slot : await c.getSlot('confirmed').catch(() => 0);
   const at = made && tx?.blockTime ? tx.blockTime * 1000 : oldest?.blockTime ? oldest.blockTime * 1000 : Date.now();
   await d.insert(schema.coins).values({
     mint: m, name, symbol, metadataUri: base.uri, creator: base.creator, ...(await details({ ...base, name, symbol })),

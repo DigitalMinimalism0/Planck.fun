@@ -104,9 +104,12 @@ function Funds() {
 function ListCoin({ pass }: { pass: Pass }) {
   const [ca, setCa] = useState(''), [busy, setBusy] = useState(false), [msg, setMsg] = useState<{ ok: boolean; text: string; mint?: string } | null>(null);
   const go = async () => {
+    const t = ca.replace(/\s+/g, '');
+    if (!t) { setMsg({ ok: false, text: 'Paste the coin’s contract address (CA) in the box first.' }); return; }
+    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(t)) { setMsg({ ok: false, text: 'That is not a Solana contract address. It is 32 to 44 letters and digits, such as …pump.' }); return; }
     setBusy(true); setMsg(null);
     try {
-      const r = await call<{ mint: string; name: string; symbol: string; added: boolean }>(pass, '/api/admin/list', { mint: ca.trim() });
+      const r = await call<{ mint: string; name: string; symbol: string; added: boolean }>(pass, '/api/admin/list', { mint: t });
       setMsg({ ok: true, mint: r.mint, text: `${r.name} (${r.symbol}) ${r.added ? 'is now on the board as a platform coin.' : 'was already listed. It is now a platform coin, and shown.'}` });
       setCa(''); window.dispatchEvent(new Event('planck-admin-changed'));
     } catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : String(e) }); } finally { setBusy(false); }
@@ -115,8 +118,8 @@ function ListCoin({ pass }: { pass: Pass }) {
     <form className="card adm-list" onSubmit={(e) => { e.preventDefault(); void go(); }}>
       <h2>List a pump.fun coin as a platform coin</h2>
       <div className="row" style={{ flexWrap: 'nowrap' }}>
-        <input aria-label="Contract address" value={ca} onChange={(e) => setCa(e.target.value)} placeholder="Contract address (CA) on pump.fun" autoComplete="off" spellCheck={false} maxLength={44} style={{ flex: 1, minWidth: 0 }} />
-        <button className="btn btn--go" disabled={busy || ca.trim().length < 32}><IconPlus size={16} />{busy ? 'Reading the chain…' : 'List'}</button>
+        <input className="adm-ca" aria-label="Contract address" value={ca} onChange={(e) => setCa(e.target.value)} placeholder="Contract address (CA) on pump.fun" autoComplete="off" spellCheck={false} maxLength={120} style={{ flex: 1, minWidth: 0 }} />
+        <button className="btn btn--go" disabled={busy}><IconPlus size={16} />{busy ? 'Reading the chain…' : 'List'}</button>
       </div>
       {msg && <p className={msg.ok ? 'adm-ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>{msg.ok && <IconCheck size={14} />}{msg.text}{msg.mint && <> <Link href={`/coin/${msg.mint}`}>Open it</Link></>}</p>}
     </form>
