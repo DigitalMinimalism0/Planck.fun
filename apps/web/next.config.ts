@@ -24,6 +24,11 @@ const config: NextConfig = {
     NEXT_PUBLIC_CLUSTER: process.env.NEXT_PUBLIC_CLUSTER || 'mainnet-beta',
   },
   experimental: { inlineCss: true },
+  // The share pictures read their fonts from disk.
+  outputFileTracingIncludes: { '/coin/**': ['./assets/fonts/*.woff'] },
+  // Title, description and share picture are in <head> for everybody. Otherwise they follow in the body for all but a
+  // list of known crawlers, and a chat app that is not on that list would show a link without its card.
+  htmlLimitedBots: /.*/,
   distDir: process.env.NEXT_DIST_DIR || '.next', // a second copy can run next to the first
   poweredByHeader: false,
   // Workspace packages import './x.ts' / './x.js' siblings written in TypeScript.

@@ -1,23 +1,15 @@
 import 'server-only';
-import { unstable_cache } from 'next/cache';
 import { asc, desc, eq, gte, lt } from 'drizzle-orm';
 import { PublicKey, type VersionedTransactionResponse } from '@solana/web3.js';
 import { db, schema } from '@/db';
+import { isEvmChain, type ChainId } from '../chains';
 import type { Trade } from '../types';
-import { connection } from './rpc';
+import { WSOL } from '../shared/pump';
+import { isDemo } from './demo';
+import { connection, patient } from './rpc';
 
 const DAY = 86_400_000;
-const WSOL = 'So11111111111111111111111111111111111111112';
-const SUPPLY = 1e9; // every pump.fun coin has one billion tokens
-
-/** SOL price in dollars, or null. Only used to show values; nothing depends on it. */
-export const solUsd = unstable_cache(async (): Promise<number | null> => {
-  try {
-    const r = await fetch('https://api.coinbase.com/v2/prices/SOL-USD/spot', { signal: AbortSignal.timeout(4000), cache: 'no-store' });
-    const n = Number(((await r.json()) as { data?: { amount?: string } }).data?.amount);
-    return Number.isFinite(n) && n > 0 ? n : null;
-  } catch { return null; }
-}, ['sol-usd-v1'], { revalidate: 60 });
+const SUPPLY = 1e9; // every coin of all three launchpads
 
 /** Saves a point per coin when it moved. Also drops points older than 8 days. */
 export async function recordTicks(caps: Map<string, number>) {
@@ -30,7 +22,7 @@ export async function recordTicks(caps: Map<string, number>) {
   if (Math.random() < 0.02) await d.delete(schema.ticks).where(lt(schema.ticks.at, new Date(+now - 8 * DAY)));
 }
 
-export interface Day { spark: number[]; change: number | null; volumeSol: number }
+export interface Day { spark: number[]; change: number | null; volume: number }
 /** Last 24 hours of every coin, from saved trades and points. */
 export async function lastDay(): Promise<Map<string, Day>> {
   const d = await db(), since = new Date(Date.now() - DAY);
@@ -47,7 +39,7 @@ export async function lastDay(): Promise<Map<string, Day>> {
     a.sort((p, q) => p.t - q.t);
     const caps = a.map((p) => p.cap), step = Math.max(1, caps.length / 40);
     const spark = caps.length <= 40 ? caps : Array.from({ length: 40 }, (_, i) => caps[Math.min(caps.length - 1, Math.round((i + 1) * step) - 1)]);
-    out.set(m, { spark: spark.map((v) => Math.round(v * 100) / 100), change: caps.length > 1 ? caps[caps.length - 1] / caps[0] - 1 : null, volumeSol: vol.get(m) ?? 0 });
+    out.set(m, { spark: spark.map((v) => Number(v.toPrecision(5))), change: caps.length > 1 ? caps[caps.length - 1] / caps[0] - 1 : null, volume: vol.get(m) ?? 0 });
   }
   return out;
 }
@@ -55,8 +47,10 @@ const capOf = (x: { lamports: number; tokens: number }) => (x.lamports / 1e9 / (
 
 type TradeRow = typeof schema.trades.$inferInsert;
 
-/** What a transaction did to a bonding curve: tokens out and SOL in is a buy, the other way round a sale. */
-export function tradeOf(tx: VersionedTransactionResponse, mint: string, curve: string, rent: number): TradeRow | null {
+/** A token the curve is paired with, and how many lamports one raw unit of it is worth. */
+export interface Quoted { mint: string; lamports: number }
+/** What a transaction did to a bonding curve: tokens out and SOL in is a buy, the other way round a sale. Another pair is counted in SOL at the price of the moment it was read. */
+export function tradeOf(tx: VersionedTransactionResponse, mint: string, curve: string, rent: number, quote?: Quoted): TradeRow | null {
   if (!tx.meta || tx.meta.err || !tx.blockTime) return null;
   const keys = tx.transaction.message.getAccountKeys({ accountKeysFromLookups: tx.meta.loadedAddresses ?? undefined });
   let i = -1;
@@ -68,7 +62,8 @@ export function tradeOf(tx: VersionedTransactionResponse, mint: string, curve: s
   const tokens = Number(before - tok(tx.meta.postTokenBalances, mint));
   const native = tx.meta.postBalances[i] - tx.meta.preBalances[i] - (created ? rent : 0);
   const wrapped = Number(tok(tx.meta.postTokenBalances, WSOL) - tok(tx.meta.preTokenBalances, WSOL));
-  const sol = native + wrapped;
+  const other = quote ? Math.round(Number(tok(tx.meta.postTokenBalances, quote.mint) - tok(tx.meta.preTokenBalances, quote.mint)) * quote.lamports) : 0;
+  const sol = quote ? other : native + wrapped;
   // Both must move in opposite directions. Anything else (fees, migration) is not a trade.
   if (tokens === 0 || sol === 0 || tokens > 0 !== sol > 0) return null;
   return {
@@ -77,31 +72,57 @@ export function tradeOf(tx: VersionedTransactionResponse, mint: string, curve: s
   };
 }
 
-const running = new Map<string, { at: number; p: Promise<void> }>();
-/** Brings the saved trades of a coin up to date, at most every 6 seconds per instance. */
-export function syncTrades(mint: string): Promise<void> {
+const running = new Map<string, { at: number; done: boolean; p: Promise<void> }>();
+/** Brings the saved trades of a coin up to date. One run at a time, at most every 6 seconds per instance. */
+export function syncTrades(mint: string, chain: ChainId = 'solana'): Promise<void> {
+  if (isDemo) return Promise.resolve();
   const r = running.get(mint);
-  if (r && Date.now() - r.at < 6000) return r.p;
-  const p = sync(mint).catch((e) => console.error('[trades]', e instanceof Error ? e.message : e));
+  if (r && (!r.done || Date.now() - r.at < 6000)) return r.p;
+  const run = { at: Date.now(), done: false, p: Promise.resolve() };
+  run.p = (isEvmChain(chain) ? syncEvm(chain, mint) : sync(mint)).catch((e) => console.error('[trades]', e instanceof Error ? e.message : e)).finally(() => { run.done = true; });
   if (running.size > 2000) running.clear();
-  running.set(mint, { at: Date.now(), p });
-  return p;
+  running.set(mint, run);
+  return run.p;
 }
 
+async function syncEvm(chain: 'bsc' | 'robinhood', mint: string) {
+  const { syncEvmTrades } = await import('./evm-market');
+  const row = (await (await db()).select().from(schema.coins).where(eq(schema.coins.mint, mint)).limit(1))[0];
+  if (row) await syncEvmTrades(chain, mint, row.slot);
+}
+
+async function quotedIn(mint: PublicKey | undefined): Promise<Quoted | undefined | null> {
+  if (!mint || mint.equals(PublicKey.default) || mint.toBase58() === WSOL) return undefined;
+  const { quoteOf, solPrices } = await import('./quotes');
+  const m = mint.toBase58(), [q, p] = await Promise.all([quoteOf(m), solPrices([m])]), sol = p.get(m);
+  return q && sol ? { mint: m, lamports: (sol * 1e9) / 10 ** q.decimals } : null;
+}
+
+const BATCH = 3, MAX_PAGES = 5;
 async function sync(mint: string) {
-  const { bondingCurvePda } = await import('@pump-fun/pump-sdk');
+  const { bondingCurvePda, PUMP_SDK } = await import('@pump-fun/pump-sdk');
   const c = connection(), curve = bondingCurvePda(new PublicKey(mint)), d = await db();
   const newest = (await d.select().from(schema.trades).where(eq(schema.trades.mint, mint)).orderBy(desc(schema.trades.slot)).limit(1))[0];
-  const sigs = (await c.getSignaturesForAddress(curve, { limit: 200, until: newest?.signature }, 'confirmed')).filter((s) => !s.err);
-  if (!sigs.length) return;
-  const info = await c.getAccountInfo(curve);
-  const rent = info ? await c.getMinimumBalanceForRentExemption(info.data.length) : 0;
-  const rows: TradeRow[] = [];
-  for (let k = 0; k < sigs.length; k += 10) {
-    const part = await Promise.all(sigs.slice(k, k + 10).map((s) => c.getTransaction(s.signature, { maxSupportedTransactionVersion: 0, commitment: 'confirmed' })));
-    for (const tx of part) { const t = tx && tradeOf(tx, mint, curve.toBase58(), rent); if (t) rows.push(t); }
+  const all: { signature: string; err: unknown }[] = [];
+  for (let n = 0, before: string | undefined; n < MAX_PAGES; n++) {
+    const page = await patient(() => c.getSignaturesForAddress(curve, { limit: 1000, until: newest?.signature, before }, 'confirmed'));
+    all.push(...page);
+    if (page.length < 1000) break;
+    before = page[page.length - 1].signature;
   }
-  if (rows.length) await d.insert(schema.trades).values(rows).onConflictDoNothing();
+  const sigs = all.filter((s) => !s.err).reverse(); // oldest first, so a stopped run continues where it ended
+  if (!sigs.length) return;
+  const info = await patient(() => c.getAccountInfo(curve));
+  const rent = info ? await patient(() => c.getMinimumBalanceForRentExemption(info.data.length)) : 0;
+  const quote = info ? await quotedIn(PUMP_SDK.decodeBondingCurve(info).quoteMint) : undefined;
+  if (quote === null) return; // no price for this pair right now: try again later
+  for (let k = 0; k < sigs.length; k += BATCH) {
+    const part = await Promise.all(sigs.slice(k, k + BATCH).map((s) => patient(() => c.getTransaction(s.signature, { maxSupportedTransactionVersion: 1, commitment: 'confirmed' }))));
+    const rows: TradeRow[] = [];
+    for (const tx of part) { const t = tx && tradeOf(tx, mint, curve.toBase58(), rent, quote); if (t) rows.push(t); }
+    if (rows.length) await d.insert(schema.trades).values(rows).onConflictDoNothing();
+    if (part.some((tx) => !tx)) return; // not visible yet: start here next time
+  }
 }
 
 export async function tradesOf(mint: string, limit = 50): Promise<{ list: Trade[]; points: [number, number, number][] }> {
@@ -109,10 +130,10 @@ export async function tradesOf(mint: string, limit = 50): Promise<{ list: Trade[
   const rows = await d.select().from(schema.trades).where(eq(schema.trades.mint, mint)).orderBy(desc(schema.trades.slot), desc(schema.trades.at)).limit(1000);
   const list = rows.slice(0, limit).map((r): Trade => ({
     signature: r.signature, at: new Date(r.at).toISOString(), side: r.side === 'sell' ? 'sell' : 'buy', trader: r.trader,
-    sol: r.lamports / 1e9, tokens: r.tokens / 1e6, cap: capOf(r),
+    amount: r.lamports / 1e9, tokens: r.tokens / 1e6, cap: capOf(r),
   }));
-  // [seconds, market cap in SOL, volume in SOL], oldest first
+  // [seconds, market cap, volume], oldest first
   const points = rows.map((r): [number, number, number] => [Math.floor(+new Date(r.at) / 1000), round(capOf(r)), round(r.lamports / 1e9)]).reverse();
   return { list, points };
 }
-const round = (n: number) => Math.round(n * 1e4) / 1e4;
+const round = (n: number) => Math.round(n * 1e6) / 1e6;

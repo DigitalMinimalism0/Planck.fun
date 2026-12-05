@@ -1,53 +1,51 @@
 import Link from 'next/link';
 import { Board } from '@/components/coin/Board';
-import { CoinCard } from '@/components/coin/CoinCard';
+import { PulseStrip } from '@/components/coin/PulseStrip';
+import { SigPlay } from '@/components/coin/SigPlay';
 import { toView } from '@/components/coin/view';
-import { getStats, listCoins } from '@/lib/server/coins';
-import { Blackbody } from '@/viz/Blackbody';
-import { Dot } from '@/components/ui/Art';
-import { HowFigures } from '@/viz/HowFigures';
-import { Plate } from '@/viz/Plate';
-import { temperatureOf } from '@/viz/paint/spectrum';
-import { Quantised } from '@/viz/Quantised';
+import { IconArrow, IconSpark, IconVault, IconVerify } from '@/components/icons';
+import { Print } from '@/components/ui/Art';
+import { getPulse, listCoins } from '@/lib/server/coins';
+import { HeroArt } from '@/viz/HeroArt';
 
 export const revalidate = 15;
 
 export default async function Home() {
-  const [coins, hot, stats] = await Promise.all([listCoins({ sort: 'newest', limit: 60 }), listCoins({ sort: 'trending', limit: 7 }), getStats()]);
-  const n = (v: number) => v.toLocaleString('en-US');
+  const [coins, pulse] = await Promise.all([listCoins({ sort: 'newest', limit: 60 }), getPulse()]);
   return (
-    <>
+    <div className="wrap home">
       <section className="hero">
-        <Plate art="wave" />
-        <div className="wrap">
-          <h1><span className="l">Launch a coin,</span> <span className="l"><span className="it">signed in</span> <Quantised>quanta.</Quantised></span></h1>
-          <p className="lead">A launchpad on pump.fun. Your coin carries a signature made to withstand quantum computers, and your own tokens can go into a vault that a stolen wallet cannot open.</p>
-          <div className="row"><Link href="/emit" className="btn btn--go btn--big">Launch a coin</Link><Link href="/annalen" className="btn btn--big">How it works</Link></div>
+        <HeroArt kind="hero" /><HeroArt kind="hero-s" />
+        <div className="hero-a">
+          <h1>Launch a coin.<br />Signed for the<br />quantum age.</h1>
+        </div>
+        <div className="hero-b">
+          <p>Connect a wallet, add a picture, go live on Solana, BNB Chain or Robinhood Chain. Your coin is signed on the way.</p>
+          <div className="row"><Link href="/emit" className="btn btn--white"><i><IconSpark size={16} /></i>Launch a coin</Link><Link href="/annalen" className="btn btn--line"><IconArrow size={16} />How it works</Link></div>
         </div>
       </section>
-      <nav className="tiles" aria-label="What you can do here">
-        <Link href="/emit"><Dot n="coin" size={92} /><span><b>Launch a coin</b>Three steps. It goes live on pump.fun, signed with your quantum key.</span></Link>
-        <Link href="/hohlraum"><Dot n="vault" size={92} /><span><b>Lock it in a vault</b>Keep SOL and tokens where a stolen wallet cannot reach them.</span></Link>
-        <Link href="/measure"><Dot n="verify" size={92} /><span><b>Check any coin</b>Your browser checks the signature by itself.</span></Link>
-      </nav>
-      {stats.emittedTotal > 0 && <dl className="facts num">
-        <div><dt>coins launched</dt><dd>{n(stats.emittedTotal)}</dd></div>
-        <div><dt>in the last 24 hours</dt><dd>{n(stats.emitted24h)}</dd></div>
-        <div><dt>with tokens locked</dt><dd>{n(stats.sealedTotal)}</dd></div>
-      </dl>}
 
-      <div className="wrap">
-        {coins.length >= 5 && <section className="sec" aria-labelledby="trend"><div className="sec-h"><h2 id="trend">Trending</h2><p>Most traded in the last 24 hours. Nobody can pay for a place.</p></div><div className="plates">{hot.map((c, i) => <CoinCard key={c.mint} coin={toView(c)} first={i === 0} />)}</div></section>}
-        <section className="sec" aria-labelledby="all"><div className="sec-h"><h2 id="all">All coins</h2><p>The strip on each coin is the spectrum of its signature.</p></div><Board initial={coins.map(toView)} /></section>
-      </div>
+      <PulseStrip initial={pulse} />
 
-      <section className="dark fig1"><Blackbody rest={temperatureOf(stats.emitted24h)} emitted24h={stats.emitted24h} /></section>
+      <section className="panel" aria-labelledby="all"><h2 id="all" className="sr-only">All coins</h2><Board initial={coins.map(toView)} /></section>
 
-      <div className="wrap" style={{ paddingBottom: 90 }}>
-        <section className="sec" aria-labelledby="how"><div className="sec-h"><h2 id="how">Three steps to your coin</h2><span className="row"><Link className="link" href="/annalen#sign">Every step, with the code</Link><Link className="link" href="/emit">Start</Link></span></div><HowFigures /></section>
-      </div>
+      <section className="why card" aria-labelledby="why">
+        <div>
+          <h2 id="why">Every coin here is signed</h2>
+          <p>When you launch, your browser signs the name, the ticker and the picture with a key that a quantum computer cannot break. The strip under a coin is drawn from what was signed. Anyone can check it, in their own browser, without a wallet.</p>
+          <div className="row"><Link href="/measure" className="btn btn--go"><IconVerify size={16} />Verify a coin</Link><Link href="/hohlraum" className="btn"><IconVault size={16} />See how the vault works</Link></div>
+        </div>
+        <SigPlay />
+      </section>
 
-      <section className="make"><h2>Make yours.</h2><p>An image, a name and about two minutes.</p><Link href="/emit" className="btn btn--big">Launch a coin</Link></section>
-    </>
+      <section className="trio" aria-labelledby="how">
+        <h2 id="how">How a launch works</h2>
+        <ol>
+          <li><Print n="pinch" w={360} h={240} /><h3>Make it</h3><p>Pick a chain and connect a wallet. Add a picture, a name and a ticker. That is all.</p></li>
+          <li><Print n="press" w={360} h={240} /><h3>Launch it</h3><p>Your browser signs the coin in the background. You approve once, and it trades on pump.fun, Flap or Pons.</p></li>
+          <li><Print n="cup" w={360} h={240} /><h3>Keep it</h3><p>Claim your creator fees here. On Solana, lock your own tokens in a vault that a stolen wallet cannot open.</p></li>
+        </ol>
+      </section>
+    </div>
   );
 }

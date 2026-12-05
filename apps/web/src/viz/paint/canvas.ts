@@ -63,21 +63,6 @@ export function rng(seed: number) {
 }
 export function seedOf(s: string) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 
-/** 8×8 Bayer matrix, 0..1. Shared by the halftone and the luminous dither. */
-export const BAYER8 = (() => {
-  let m = [[0]];
-  for (let k = 0; k < 3; k++) {
-    const n = m.length, o: number[][] = Array.from({ length: n * 2 }, () => []);
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = m[y][x] * 4; o[y][x] = v; o[y][x + n] = v + 2; o[y + n][x] = v + 3; o[y + n][x + n] = v + 1; }
-    m = o;
-  }
-  return m.map((r) => r.map((v) => (v + 0.5) / 64));
-})();
-
 /** next/font family names, read from the CSS variables on the canvas. */
-export const fontOf = (c: HTMLCanvasElement, name: '--mono' | '--body' | '--display') => getComputedStyle(c).getPropertyValue(name).trim() || (name === '--mono' ? 'monospace' : 'serif');
+export const fontOf = (c: HTMLCanvasElement, name: '--mono' | '--body') => getComputedStyle(c).getPropertyValue(name).trim() || (name === '--mono' ? 'monospace' : 'sans-serif');
 
-export const INK = '#0B0E14';
-export const PAPER = '#EAF0FA';
-export const DARK = '#07090D';
-export const OXIDE = '#1457F5';

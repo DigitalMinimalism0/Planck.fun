@@ -1,8 +1,0 @@
-/* The spectrum you can type into, on the Verify page. */
-.try { background: var(--black); color: #fff; padding: clamp(20px, 2.4vw, 32px); }
-.try-top { display: flex; flex-wrap: wrap; gap: 22px 40px; justify-content: space-between; align-items: end; }
-.try h2 { font-size: clamp(28px, 2.6vw, 38px); line-height: .94; letter-spacing: -.024em; margin: 0; }
-.try-in { display: grid; gap: 4px; flex: 0 1 340px; } .try-in label { font-size: 15px; color: #B9C6DC; }
-.try-in input { width: 100%; min-height: 44px; padding: 0; border: 0; border-bottom: 1px solid #7C8AA3; background: none; color: #fff; font: 400 28px/1.2 var(--display); border-radius: 0; } .try-in input:focus { outline: 0; border-bottom: 3px solid var(--blue-dot); }
-.try-strip { height: clamp(110px, 10vw, 150px); margin-top: 18px; } .try-strip canvas { width: 100%; height: 100%; }
-.try > p { margin: 14px 0 0; font-size: 15.5px; color: #B9C6DC; }

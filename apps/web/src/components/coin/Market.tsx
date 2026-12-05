@@ -1,12 +1,13 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { compact, explorerAccount, explorerTx, short, usd, age } from '@/components/ui/format';
+import { CHAINS, dexUrl, type ChainId } from '@/lib/chains';
 import { useSlide } from '@/components/ui/slide';
 import type { Trade } from '@/lib/types';
 import { useLive, usePainter } from '@/viz/react';
 import { chartPainter, RANGES, windowOf, type Point, type Range } from './chart';
 
-interface Data { list: Trade[]; points: Point[]; solUsd: number | null }
+interface Data { list: Trade[]; points: Point[]; usd: number | null }
 const C = createContext<{ data: Data | null; failed: boolean }>({ data: null, failed: false });
 export const TRADED = 'planck:traded';
 
@@ -26,23 +27,23 @@ export function MarketProvider({ mint, children }: { mint: string; children: Rea
   return <C.Provider value={value}>{children}</C.Provider>;
 }
 
-export function Chart({ mint, graduated, capSol }: { mint: string; graduated: boolean; capSol: number | null }) {
+export function Chart({ mint, chain, graduated, cap }: { mint: string; chain: ChainId; graduated: boolean; cap: number | null }) {
   const { data, failed } = useContext(C);
   const [range, setRange] = useState<Range>('24H'), [candles, setCandles] = useState(false), [at, setAt] = useState<{ t: number; cap: number } | null>(null), [hover, setHover] = useState<number | null>(null);
   const s1 = useSlide<HTMLDivElement>(), s2 = useSlide<HTMLDivElement>();
   const now = useRef(0); now.current = Math.floor(Date.now() / 1000);
-  const rate = data?.solUsd ?? null;
-  const money = useCallback((sol: number) => (rate ? usd(sol * rate) : `${compact(sol)} SOL`), [rate]);
+  const rate = data?.usd ?? null;
+  const money = useCallback((n: number) => (rate ? usd(n * rate) : `${compact(n)} ${CHAINS[chain].coin}`), [rate, chain]);
   const win = useMemo(() => (data ? windowOf(data.points, range, Math.floor(Date.now() / 1000)) : { pts: [], from: 0, to: 1 }), [data, range]);
   const live = useLive({ ...win, view: `${range}${candles}`, candles, hover, money, onHover: setAt });
   const ref = usePainter(() => chartPainter(() => live.current));
-  const first = win.pts[0]?.[1], last = win.pts.at(-1)?.[1] ?? capSol, shown = at?.cap ?? last, ch = first && shown ? shown / first - 1 : null;
+  const first = win.pts[0]?.[1], last = win.pts.at(-1)?.[1] ?? cap, shown = at?.cap ?? last, ch = first && shown ? shown / first - 1 : null;
   const empty = !!data && data.points.length === 0;
 
   if (graduated) return (
     <section className="card" aria-label="Price chart">
-      <div className="chart" style={{ height: 460 }}><iframe title="Price chart on DexScreener" loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups" src={`https://dexscreener.com/solana/${mint}?embed=1&theme=light&trades=0&info=0`} /></div>
-      <p className="hint" style={{ marginTop: 10 }}>Does the chart not load? <a className="a" href={`https://dexscreener.com/solana/${mint}`} target="_blank" rel="noreferrer">Open it on DexScreener</a>.</p>
+      <div className="chart" style={{ height: 460 }}><iframe title="Price chart on DexScreener" loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups" src={`${dexUrl(mint, chain)}?embed=1&theme=light&trades=0&info=0`} /></div>
+      <p className="hint" style={{ marginTop: 10 }}>Does the chart not load? <a className="a" href={dexUrl(mint, chain)} target="_blank" rel="noreferrer">Open it on DexScreener</a>.</p>
     </section>
   );
   return (
@@ -65,7 +66,7 @@ export function Chart({ mint, graduated, capSol }: { mint: string; graduated: bo
 
 const amount = (n: number) => (n >= 1 ? compact(n) : n.toPrecision(2));
 
-export function Trades({ symbol, creator }: { symbol: string; creator: string }) {
+export function Trades({ symbol, creator, chain }: { symbol: string; creator: string; chain: ChainId }) {
   const { data, failed } = useContext(C);
   const [, tick] = useState(0), seen = useRef<Set<string> | null>(null), list = data?.list;
   const born = (s: string) => !!seen.current && !seen.current.has(s);
@@ -77,13 +78,13 @@ export function Trades({ symbol, creator }: { symbol: string; creator: string })
       {!data?.list.length ? <p className="dim" style={{ margin: '8px 0 0' }}>{data ? 'No trades yet.' : failed ? 'The trades could not be loaded.' : 'Loading…'}</p> : (
         <div className="trades" tabIndex={0} role="region" aria-label="List of trades">
           <table className="tbl">
-            <thead><tr><th scope="col">Type</th><th scope="col">SOL</th><th scope="col">{symbol}</th><th scope="col">Trader</th><th scope="col">Time</th></tr></thead>
+            <thead><tr><th scope="col">Type</th><th scope="col">{CHAINS[chain].coin}</th><th scope="col">{symbol}</th><th scope="col">Trader</th><th scope="col">Time</th></tr></thead>
             <tbody>{data.list.map((t) => (
               <tr key={t.signature} data-born={born(t.signature) ? t.side : undefined}>
                 <td className={t.side === 'buy' ? 'up' : 'down'} style={{ fontWeight: 600 }}>{t.side === 'buy' ? 'Buy' : 'Sell'}</td>
-                <td className="num">{t.sol.toFixed(t.sol < 0.1 ? 4 : 3)}</td><td className="num">{amount(t.tokens)}</td>
-                <td><a className="hex" href={explorerAccount(t.trader)} target="_blank" rel="noreferrer">{short(t.trader)}</a>{t.trader === creator && <span className="tag" style={{ marginLeft: 6 }}>Creator</span>}</td>
-                <td><a className="dim" href={explorerTx(t.signature)} target="_blank" rel="noreferrer">{age(t.at)} ago</a></td>
+                <td className="num">{t.amount.toFixed(t.amount < 0.1 ? 4 : 3)}</td><td className="num">{amount(t.tokens)}</td>
+                <td><a className="hex" href={explorerAccount(t.trader, chain)} target="_blank" rel="noreferrer">{short(t.trader)}</a>{t.trader === creator && <span className="tag" style={{ marginLeft: 6 }}>Creator</span>}</td>
+                <td><a className="dim" href={explorerTx(t.signature, chain)} target="_blank" rel="noreferrer">{age(t.at)}<span className="ago"> ago</span></a></td>
               </tr>
             ))}</tbody>
           </table>

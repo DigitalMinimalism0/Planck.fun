@@ -9,7 +9,7 @@ import type { VaultAsset, VaultState, WithdrawStage } from '@/lib/types';
 import { Copy, Failed, Measuring, useAction } from '@/components/ui/bits';
 import { explorerTx, short, units, unitsExact } from '@/components/ui/format';
 import { ConnectButton } from '@/components/site/Account';
-import { Cavity, setCavity } from '@/viz/Cavity';
+import { Print } from '@/components/ui/Art';
 import { WotsChains } from '@/viz/Trees';
 import { KeyCard, KeyCeremony } from './KeyCeremony';
 import { GoodToKnow, HowSteps } from './HowVault';
@@ -23,28 +23,22 @@ export default function Desk() {
   const k = usePlanckKey(), w = useWalletSummary(), v = useVault();
   const [tab, setTab] = useState<Tab>('deposit');
   const sol = v.current?.assets.find((a) => a.kind === 'sol');
-  useEffect(() => {
-    const n = sol ? Number(sol.amount) / 1e9 : 0;
-    const tokens = v.current?.assets.some((a) => a.kind !== 'sol' && a.amount !== '0') ? 2 : 0;
-    setCavity(v.current?.status === 'active' ? n + tokens : 0.6, v.progress.stage !== 'done');
-  }, [v.current, sol, v.progress.stage]);
-
-  if (k.status !== 'unlocked') return <VaultIntro title={k.status === 'locked' ? 'Unlock your quantum key' : 'Start with your quantum key'}><KeyCeremony /></VaultIntro>;
+  if (k.status !== 'unlocked') return <VaultIntro title={k.status === 'locked' ? 'Unlock your vault key' : 'Start with your vault key'}><KeyCeremony /></VaultIntro>;
   if (!publicConfig.programId) return <NotOpen />;
   const c = v.current;
   if (!c) return v.error ? <Failed detail={v.error} retry={v.refresh} /> : <Measuring>Looking for your vault…</Measuring>;
   const connected = !!w.address, tokens = c.assets.filter((a) => a.kind !== 'sol' && a.amount !== '0');
   return (
-    <div className="stack" style={{ gap: 20 }}>
+    <div className="stack">
       {v.pendingWithdrawal && <Pending v={v} connected={connected} />}
       <section className="vhero" aria-label="What is in your vault">
-        <div className="cv"><Cavity /></div>
+        <Print n="vault" w={540} h={480} eager />
         <p>In your vault</p>
         <div className="sum num">{units(sol?.amount ?? '0', 9)}<small>SOL</small>{tokens.length > 0 && <small>+ {tokens.length === 1 ? `${units(tokens[0].amount, tokens[0].decimals, 2)} ${tokens[0].symbol}` : `${tokens.length} tokens`}</small>}</div>
         <p className="small">Vault {c.index}{c.status === 'unopened' && Number(sol?.amount ?? 0) === 0 && !tokens.length ? ', ready for its first deposit' : ', locked'}</p>
       </section>
-      <div className="cols" style={{ marginTop: 0 }}>
-        <div className="stack" style={{ gap: 18 }}>
+      <div className="cols">
+        <div className="stack">
           <section className="card" aria-label="Deposit and withdraw">
             <div className="seg" role="tablist" aria-label="Deposit or withdraw" style={{ marginBottom: 18 }}>
               <button type="button" role="tab" aria-selected={tab === 'deposit'} onClick={() => setTab('deposit')}>Deposit</button>
@@ -67,9 +61,9 @@ export default function Desk() {
 /** The key is ready, but this site has no vault program: say so, and use the space to explain the vault. */
 function NotOpen() {
   return (
-    <div className="cols" style={{ marginTop: 0 }}>
-      <div className="stack" style={{ gap: 18 }}>
-        <section className="card"><h2>The vault is not open yet</h2><p style={{ margin: 0 }}>You cannot deposit or withdraw on this site yet. There is nothing for you to do now. Your quantum key is ready for when it opens.</p></section>
+    <div className="cols">
+      <div className="stack">
+        <section className="card"><h2>The vault is not open yet</h2><p style={{ margin: 0 }}>You cannot deposit or withdraw on this site yet. There is nothing for you to do now. Your vault key is ready for when it opens.</p></section>
         <section className="card" aria-labelledby="how"><h2 id="how">How the vault will work</h2><HowSteps /></section>
         <section className="card" aria-labelledby="know"><h2 id="know">Good to know</h2><GoodToKnow /></section>
       </div>
@@ -86,14 +80,14 @@ function Side({ v }: { v: Vault | null }) {
         <p className="hint" style={{ marginTop: 10 }}>Send SOL or tokens here from anywhere. The address changes after each withdrawal, so copy it fresh.</p>
       </section>}
       <section className="card" aria-labelledby="link"><h2 id="link">Wallet link</h2><div style={{ marginTop: 6 }}><Register /></div></section>
-      <section className="card" aria-labelledby="key"><h2 id="key">Quantum key</h2><div style={{ marginTop: 6 }}><KeyCard /></div></section>
+      <section className="card" aria-labelledby="key"><h2 id="key">Vault key</h2><div style={{ marginTop: 6 }}><KeyCard /></div></section>
     </>
   );
 }
 
 function Register() {
   const r = useRegistration(), w = useWalletSummary(), a = useAction();
-  if (!w.address) return <div className="stack" style={{ gap: 10 }}><p className="dim small" style={{ margin: 0 }}>Connect the wallet you launch coins with.</p><ConnectButton /></div>;
+  if (!w.address) return <div className="stack" style={{ gap: 10 }}><p className="dim small" style={{ margin: 0 }}>Optional. Connect the wallet you launch coins with, to link it to this key.</p><ConnectButton need="solana" /></div>;
   if (r.conflict) return <Conflict />;
   if (r.error) return <Failed title="Could not check the link." detail={r.error} retry={r.refresh} />;
   if (r.status === 'unknown') return <Measuring>Checking…</Measuring>;
@@ -105,7 +99,7 @@ function Register() {
   );
   return (
     <div className="stack" style={{ gap: 12 }}>
-      <p className="dim small" style={{ margin: 0 }}>Links this key to your wallet in public, so anyone can check that your coins are yours. It can be done once and never changed. Your first launch does it for you.</p>
+      <p className="dim small" style={{ margin: 0 }}>Optional. Says in public that this key and your wallet belong together, so your coins are signed with this key from then on. It can be done once and never changed.</p>
       {a.error && <Failed detail={a.error} />}
       <div className="row"><button type="button" className="btn" disabled={a.busy} onClick={() => void a.run(r.register)}>{a.busy ? 'Linking…' : 'Link now'}</button><button type="button" className="link" onClick={r.refresh}>Check again</button></div>
     </div>
@@ -113,12 +107,12 @@ function Register() {
 }
 
 export function Conflict() {
-  return <div className="note note--bad" role="alert"><p><b>This wallet is linked to a different quantum key.</b> A link can never be changed. Use the 24 words of that key, or connect another wallet. You cannot launch until then.</p></div>;
+  return <div className="note note--bad" role="alert"><p><b>This wallet is linked to a different key.</b> A link can never be changed. Your vault still works, and you can still launch coins. To sign with the linked key, use its 24 words.</p></div>;
 }
 
 function Qr({ text }: { text: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => { let on = true; void import('qrcode').then((q) => { if (on && ref.current) return q.toCanvas(ref.current, text, { margin: 0, width: 296, color: { dark: '#0B0E14ff', light: '#00000000' }, errorCorrectionLevel: 'M' }); }).then(() => { if (ref.current) ref.current.style.cssText = ''; }); return () => { on = false; }; }, [text]);
+  useEffect(() => { let on = true; void import('qrcode').then((q) => { if (on && ref.current) return q.toCanvas(ref.current, text, { margin: 0, width: 296, color: { dark: '#1B1FB0ff', light: '#00000000' }, errorCorrectionLevel: 'M' }); }).then(() => { if (ref.current) ref.current.style.cssText = ''; }); return () => { on = false; }; }, [text]);
   return <canvas ref={ref} className="qr" width={296} height={296} role="img" aria-label="QR code of the vault address" />;
 }
 
@@ -136,7 +130,7 @@ function Deposit({ v, connected }: { v: Vault; connected: boolean }) {
   const a = useAction(), [asset, setAsset] = useState(''), [amt, setAmt] = useState('');
   const tokens = v.walletAssets.filter((x) => x.kind !== 'sol'), t = tokens.find((x) => x.mint === asset);
   const go = (e: FormEvent) => { e.preventDefault(); void a.run(async () => { const s = asset ? await v.depositToken({ mint: asset, amount: amt }) : await v.depositSol(amt); setAmt(''); return s; }); };
-  if (!connected) return <div className="stack"><p style={{ margin: 0 }}>Connect a wallet to deposit from it. Or send straight to the vault address under Receive.</p><div><ConnectButton /></div></div>;
+  if (!connected) return <div className="stack"><p style={{ margin: 0 }}>Connect a wallet to deposit from it. Or send straight to the vault address under Receive.</p><div><ConnectButton need="solana" /></div></div>;
   return (
     <form className="stack" onSubmit={go}>
       <div className="two">
@@ -160,7 +154,7 @@ function Withdraw({ v, connected }: { v: Vault; connected: boolean }) {
   const go = async (e: FormEvent) => { e.preventDefault(); if (!chosen || !sure) return; setErr(null); try { await v.withdraw({ mint: chosen.mint, amount: amt, recipient: to }); setAmt(''); setTo(''); } catch (x) { setErr(x instanceof Error ? x.message : 'Unknown error.'); } };
   if (v.pendingWithdrawal) return <p className="dim" style={{ margin: 0 }}>Finish the withdrawal at the top of the page first.</p>;
   if (!chosen) return <p className="dim" style={{ margin: 0 }}>There is nothing to withdraw yet.</p>;
-  if (!connected) return <div className="stack"><p style={{ margin: 0 }}>Connect any wallet. It pays the network fee.</p><div><ConnectButton /></div></div>;
+  if (!connected) return <div className="stack"><p style={{ margin: 0 }}>Connect any wallet. It pays the network fee.</p><div><ConnectButton need="solana" /></div></div>;
   return (
     <form className="stack" onSubmit={(e) => void go(e)}>
       <div className="two">
@@ -192,7 +186,7 @@ function Pending({ v, connected }: { v: Vault; connected: boolean }) {
       <div className="stack" style={{ marginTop: 14 }}>
         <label className="check"><input type="checkbox" checked={known} onChange={(e) => setKnown(e.target.checked)} /><span><b>I recognise this address</b><small>If you do not, stop here. Strangers can write to the chain too.</small></span></label>
         {a.error && v.progress.stage !== 'failed' && <p className="err" role="alert">{a.error}</p>}
-        <div>{connected ? <button type="button" className="btn btn--go" disabled={!known || a.busy || running(v.progress.stage)} onClick={() => void a.run(v.resume)}>{a.busy ? 'Finishing…' : 'Finish the withdrawal'}</button> : <ConnectButton>Connect a wallet to pay the fee</ConnectButton>}</div>
+        <div>{connected ? <button type="button" className="btn btn--go" disabled={!known || a.busy || running(v.progress.stage)} onClick={() => void a.run(v.resume)}>{a.busy ? 'Finishing…' : 'Finish the withdrawal'}</button> : <ConnectButton need="solana">Connect a wallet to pay the fee</ConnectButton>}</div>
         {v.skippableAt != null && (
           <div className="note">
             <p>If it keeps failing, you can skip it from <time dateTime={new Date(v.skippableAt).toISOString()}>{new Date(v.skippableAt).toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short' })}</time>. Everything then moves to your next vault.</p>

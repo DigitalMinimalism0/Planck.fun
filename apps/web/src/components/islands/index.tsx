@@ -1,7 +1,8 @@
 'use client';
 import { lazy, Suspense, useEffect, useState } from 'react';
+import type { ChainId } from '@/lib/chains';
 import { Island } from './Island';
-import { DeskShell, EmitShell } from './shells';
+import { DeskShell, EmitShell, MineShell } from './shells';
 
 const Root = lazy(() => import('./WalletRoot'));
 /** Mounted once in the layout. Waits for the page to load and fall quiet, or for the first touch, key or pointer. */
@@ -20,13 +21,16 @@ export function WalletRootLoader() {
 
 const none = {};
 const Account = lazy(() => import('@/components/site/Account'));
-export const AccountIsland = () => <Island comp={Account} props={none} fallback={<button className="btn" disabled>Connect wallet</button>} />;
+export const AccountIsland = () => <Island comp={Account} props={none} fallback={<button className="btn" disabled>Connect</button>} />;
 
 const Emit = lazy(() => import('@/components/emit/EmitDesk'));
 export const EmitIsland = ({ fee }: { fee: number }) => <Island comp={Emit} props={{ fee }} fallback={<EmitShell />} />;
 
 const Trade = lazy(() => import('@/components/coin/TradePanel'));
-export const TradeIsland = ({ mint, symbol, graduated }: { mint: string; symbol: string; graduated: boolean }) => <Island comp={Trade} props={{ mint, symbol, graduated }} fallback={<div className="skel" style={{ height: 322 }} aria-busy="true" aria-label="Loading" />} />;
+export const TradeIsland = ({ mint, symbol, chain }: { mint: string; symbol: string; chain: ChainId }) => <Island comp={Trade} props={{ mint, symbol, chain }} fallback={<div className="skel" style={{ height: 322 }} aria-busy="true" aria-label="Loading" />} />;
 
 const Desk = lazy(() => import('@/components/hohlraum/Desk'));
 export const DeskIsland = () => <Island comp={Desk} props={none} fallback={<DeskShell />} />;
+
+const Mine = lazy(() => import('@/components/me/MyCoins'));
+export const MineIsland = () => <Island comp={Mine} props={none} fallback={<MineShell />} />;

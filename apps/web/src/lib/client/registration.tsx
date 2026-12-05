@@ -65,7 +65,7 @@ export function RegistrationProvider({ children }: { children: ReactNode }) {
     const pk = toHex(s.slh.publicKey);
     const existing = await lookup();
     if (existing) {
-      if (existing.slhPk !== pk) throw new Error('This wallet is already bound to a different quantum key. Use that key, or another wallet.');
+      if (existing.slhPk !== pk) throw new Error('This wallet is already linked to a different key. Use that key, or another wallet.');
       return { cid: existing.cid, memoIx: null };
     }
     const statement = registrationStatement(w.toBytes(), s.slh.publicKey);
@@ -86,7 +86,7 @@ export function RegistrationProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback(async () => {
     const s = secrets();
-    if (!s) throw new Error('Unlock your quantum key first.');
+    if (!s) throw new Error('Unlock your vault key first.');
     if (!publicKey || !signTransaction) throw new Error('Connect a wallet first.');
     const { cid, memoIx } = await prepare(s, publicKey);
     if (memoIx) {

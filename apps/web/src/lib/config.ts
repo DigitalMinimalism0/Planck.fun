@@ -17,7 +17,7 @@ export const publicConfig = {
   /** Gateways tried in order. Without a Pinata gateway, this site's own copy comes first. */
   gateways: [
     ...(local || !process.env.NEXT_PUBLIC_PINATA_GATEWAY ? ['/api/ipfs'] : [normalizeGateway(process.env.NEXT_PUBLIC_PINATA_GATEWAY), '/api/ipfs']),
-    'https://ipfs.io/ipfs', 'https://dweb.link/ipfs',
+    'https://gateway.pinata.cloud/ipfs', 'https://ipfs.filebase.io/ipfs', 'https://4everland.io/ipfs', // ipfs.io and dweb.link no longer serve plain files
   ],
   get gateway() { return this.gateways[0]; },
   local,

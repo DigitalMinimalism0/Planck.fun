@@ -1,8 +1,10 @@
+import { revalidateTag } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { PublicKey } from '@solana/web3.js';
 import { vaultPda } from '@planck/hohlraum-client';
 import { fromHex, verifyPlanckProof, type PlanckProof } from '@planck/crypto';
 import { db, schema } from '@/db';
+import { COINS } from '@/lib/server/coins';
 import { bad, handler, HttpError, rateLimit, readJson } from '@/lib/server/http';
 import { fetchCidJson } from '@/lib/server/ipfs';
 import { connection } from '@/lib/server/rpc';
@@ -15,7 +17,7 @@ export const maxDuration = 60;
 
 async function getTx(signature: string) {
   for (let i = 0; i < 6; i++) {
-    const tx = await connection().getTransaction(signature, { maxSupportedTransactionVersion: 0, commitment: 'confirmed' });
+    const tx = await connection().getTransaction(signature, { maxSupportedTransactionVersion: 1, commitment: 'confirmed' });
     if (tx) return tx;
     await new Promise((r) => setTimeout(r, 1500));
   }
@@ -66,5 +68,6 @@ export const POST = handler(async (req) => {
   await d.insert(schema.coins).values(row).onConflictDoUpdate({
     target: schema.coins.mint, set: { ...proven, ...(vault ? { vaultPda: vault, sealedAmount: row.sealedAmount } : {}) },
   });
+  revalidateTag(COINS);
   return NextResponse.json({ mint: c.mint, sealed: vault !== null });
 });

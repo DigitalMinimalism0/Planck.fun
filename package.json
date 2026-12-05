@@ -16,6 +16,7 @@
     "program:verify": "tsx scripts/program.ts verify",
     "program:finalize": "tsx scripts/program.ts finalize",
     "db:migrate": "pnpm --filter web db:migrate",
+    "live:check": "tsx scripts/live-check.mts",
     "assets:gen": "tsx scripts/gen-assets.ts"
   },
   "devDependencies": {

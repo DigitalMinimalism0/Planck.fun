@@ -1,13 +1,11 @@
-import { Dot } from '@/components/ui/Art';
-
 /** How the vault works, in four steps. No client code, so the page shell can use it too. */
 export function HowSteps() {
   return (
-    <ol className="three vsteps">
-      <li><Dot n="key" /><span><b>1. Make your key</b>Your quantum key comes from 24 secret words. Write them down.</span></li>
-      <li><Dot n="coin" /><span><b>2. Put money in</b>Send SOL or tokens to your vault address.</span></li>
-      <li><Dot n="vault" /><span><b>3. Take money out</b>Your quantum key signs. Your wallet only pays the small network fee.</span></li>
-      <li><Dot n="time" /><span><b>4. Get a new vault</b>A vault works for one withdrawal. The site then gives you a new one, with a new address.</span></li>
+    <ol className="three">
+      <li><span><b>Make your vault key</b>It comes from 24 secret words. Write them down.</span></li>
+      <li><span><b>Put money in</b>Send SOL or tokens to your vault address.</span></li>
+      <li><span><b>Take money out</b>Your vault key signs. Your wallet only pays the small network fee.</span></li>
+      <li><span><b>Get a new vault</b>A vault works for one withdrawal. The site then gives you a new one, with a new address.</span></li>
     </ol>
   );
 }

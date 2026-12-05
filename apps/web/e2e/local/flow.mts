@@ -42,7 +42,7 @@ const step = async (name: string, f: () => Promise<void>) => {
 };
 
 async function connect(p: Page) {
-  const b = p.locator('header').getByRole('button', { name: 'Connect wallet' });
+  const b = p.locator('header').getByRole('button', { name: 'Connect', exact: true });
   await b.first().click();
   await p.getByRole('dialog').getByRole('button', { name: /Test Wallet/ }).click();
   await p.locator('header').getByRole('button', { name: new RegExp(user.publicKey.toBase58().slice(0, 4)) }).first().waitFor();
@@ -76,7 +76,7 @@ await step('create a key', async () => {
 await step('connect and register', async () => {
   await connect(page);
   await page.getByRole('button', { name: 'Link now' }).click({ timeout: 60_000 });
-  await page.getByText('Linked to').first().waitFor({ timeout: 90_000 });
+  await page.getByText('Linked to', { exact: true }).waitFor({ timeout: 90_000 });
   check('registered with a memo transaction', signed.length === 1);
   await shot('hohlraum-registered');
 });
@@ -92,20 +92,18 @@ async function unlockHere() {
 await step('emit with a sealed first buy', async () => {
   await page.goto(`${BASE}/emit`);
   await page.locator('input[type=file]').setInputFiles(img);
-  await page.locator('#f-name').fill('Ultraviolet'); await page.locator('#f-sym').fill('UV'); await page.locator('#f-desc').fill('A test on a local chain.');
+  await page.locator('#f-name').fill('Ultraviolet'); await page.locator('#f-sym').fill('UV'); await page.getByText('Description and X link').click(); await page.locator('#f-desc').fill('A test on a local chain.');
   await shot('emit-1');
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.locator('#f-buy').fill('0.5');
   const lock = page.getByRole('switch', { name: /Lock these tokens/ });
   check('the lock is off until it is chosen', !(await lock.isChecked()));
   await lock.check({ force: true });
   await shot('emit-2');
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await unlockHere();
   await shot('emit-3');
   await page.getByRole('button', { name: /^Launch UV/ }).click({ timeout: 60_000 });
   await page.waitForTimeout(2500); await shot('emit-climb');
-  const link = page.getByRole('link', { name: /See Ultraviolet/ });
+  const link = page.getByRole('link', { name: /Open UV/ });
   await link.waitFor({ timeout: 180_000 });
   mint = (await link.getAttribute('href'))!.split('/').pop()!;
   await shot('emit-done');
@@ -121,6 +119,12 @@ await step('coin page', async () => {
   await page.getByRole('button', { name: /Buy UV/ }).click({ timeout: 30_000 });
   await page.getByText('Done.').first().waitFor({ timeout: 60_000 });
   check('buy on the coin page', (await bal(user.publicKey, new PublicKey(mint))) > 0n);
+  const held = await bal(user.publicKey, new PublicKey(mint));
+  await page.getByRole('tab', { name: 'Sell', exact: true }).click();
+  await page.getByRole('button', { name: '50%', exact: true }).click({ timeout: 30_000 });
+  await page.getByRole('button', { name: /Sell UV/ }).click({ timeout: 30_000 });
+  for (let i = 0; i < 40 && (await bal(user.publicKey, new PublicKey(mint))) >= held; i++) await page.waitForTimeout(1000);
+  check('sale on the coin page', (await bal(user.publicKey, new PublicKey(mint))) < held);
 });
 
 await step('measure', async () => {

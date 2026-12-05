@@ -4,7 +4,9 @@ export * from './bytes';
 export * from './errors';
 export * from './key';
 export * from './storage';
-export * from './emit';
+export { emitDigest, slhSign, slhVerify, verifyPlanckProof } from './emit';
+export type { ProofCheck } from './emit';
+export * from './evm';
 export * from './register';
 // wotsSign is left out on purpose: signWithdraw is the only way to a vault signature.
 export { wotsDigits, wotsKeygen, wotsRecoverVaultId, wotsVerify } from './wots';

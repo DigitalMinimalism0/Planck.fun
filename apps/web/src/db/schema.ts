@@ -1,8 +1,11 @@
 import { bigint, doublePrecision, index, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 
-/** Coins confirmed on chain. A cache and an index: everything here can be rebuilt from Solana and IPFS. */
+/** Coins confirmed on chain. A cache and an index: everything here can be rebuilt from the chains and IPFS. */
 export const coins = pgTable('coins', {
-  mint: text('mint').primaryKey(),
+  mint: text('mint').primaryKey(), // 0x addresses in lower case
+  chain: text('chain').notNull().default('solana'), // solana | bsc | robinhood
+  /** Only on EVM chains: the salt the token was made from. It starts with a hash of the quantum signature. */
+  salt: text('salt'),
   name: text('name').notNull(),
   symbol: text('symbol').notNull(),
   description: text('description').notNull().default(''),
@@ -23,6 +26,7 @@ export const coins = pgTable('coins', {
   index('coins_created_at_idx').on(t.createdAt),
   index('coins_creator_idx').on(t.creator),
   index('coins_planck_address_idx').on(t.planckAddress),
+  index('coins_salt_idx').on(t.salt),
   uniqueIndex('coins_signature_idx').on(t.signature),
 ]);
 
@@ -37,7 +41,7 @@ export const identities = pgTable('identities', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
 }, (t) => [index('identities_address_idx').on(t.address)]);
 
-/** How far the history of each platform wallet has been read: the newest transaction that is fully handled. */
+/** How far a history has been read. Platform wallets: the newest transaction that is fully handled. "trades:<coin>": the last block. */
 export const cursors = pgTable('cursors', {
   wallet: text('wallet').primaryKey(),
   signature: text('signature').notNull(),
@@ -52,7 +56,7 @@ export const trades = pgTable('trades', {
   at: timestamp('at', { withTimezone: true }).notNull(),
   side: text('side').notNull(), // buy | sell
   trader: text('trader').notNull(),
-  lamports: bigint('lamports', { mode: 'number' }).notNull(),
+  lamports: bigint('lamports', { mode: 'number' }).notNull(), // native coin of the chain, 9 decimals
   tokens: bigint('tokens', { mode: 'number' }).notNull(), // raw, 6 decimals
 }, (t) => [index('trades_mint_at_idx').on(t.mint, t.at)]);
 
@@ -60,5 +64,5 @@ export const trades = pgTable('trades', {
 export const ticks = pgTable('ticks', {
   mint: text('mint').notNull(),
   at: timestamp('at', { withTimezone: true }).notNull(),
-  cap: doublePrecision('cap').notNull(), // SOL
+  cap: doublePrecision('cap').notNull(), // native coin of the chain
 }, (t) => [primaryKey({ columns: [t.mint, t.at] }), index('ticks_at_idx').on(t.at)]);

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { handler, HttpError, rateLimit, readJson } from '@/lib/server/http';
-import { rpcUrl } from '@/lib/server/env';
+import { rpcFetch } from '@/lib/server/rpc';
 import { publicConfig } from '@/lib/config';
 
 export const dynamic = 'force-dynamic';
@@ -23,8 +23,7 @@ export const POST = handler(async (req) => {
     // A full scan of a big program is expensive. Only our own program may be scanned.
     if (c.method === 'getProgramAccounts' && (!publicConfig.programId || c.params?.[0] !== publicConfig.programId)) throw new HttpError(403, 'Program not allowed.');
   }
-  const r = await fetch(rpcUrl(), {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(30_000), cache: 'no-store',
-  });
+  // No node answered at all: that is the nodes' fault, not this site's, and the page says so.
+  const r = await rpcFetch(JSON.stringify(body)).catch(() => { throw new HttpError(502, 'No Solana node answered. Try again in a moment.'); });
   return new NextResponse(await r.text(), { status: r.status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 });

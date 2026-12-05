@@ -7,9 +7,10 @@ import { db, schema } from '@/db';
 import { cidOf, PLATFORM_WALLETS } from '../config';
 import { findCreates, signersOf, type Created } from '../shared/pump';
 import { fetchCidJson } from './ipfs';
-import { connection } from './rpc';
+import { connection, patient } from './rpc';
+import { isDemo } from './demo';
 
-const EVERY = 10_000, WAIT = 8_000, MAX_TX = 300, BATCH = 2, PAGE = 1000, MAX_BYTES = 200_000;
+const EVERY = 10_000, WAIT = 2_500, MAX_TX = 300, BATCH = 2, PAGE = 1000, MAX_BYTES = 200_000;
 const text = (x: unknown, n: number) => (typeof x === 'string' ? x.slice(0, n) : '');
 
 /** Coins of this transaction that the wallet created and signed for. Anyone can name a wallet as creator, so the signature is required. */
@@ -44,16 +45,6 @@ async function details(c: Created) {
   return base;
 }
 
-/** Small RPC plans answer 429 quickly, and the shared connection does not retry. */
-async function patient<T>(call: () => Promise<T>): Promise<T> {
-  for (let i = 0; ; i++) {
-    try { return await call(); } catch (e) {
-      if (i >= 4 || !/429|Too many requests/i.test(String(e))) throw e;
-      await new Promise((r) => setTimeout(r, 400 * 2 ** i + Math.random() * 300));
-    }
-  }
-}
-
 async function syncWallet(wallet: string) {
   const d = await db(), c = connection(), key = new PublicKey(wallet);
   // Metadata that could not be read before gets another try.
@@ -73,7 +64,7 @@ async function syncWallet(wallet: string) {
   sigs.reverse(); // oldest first, so the cursor never passes a transaction that was not handled
   for (let k = 0; k < Math.min(sigs.length, MAX_TX); k += BATCH) {
     const part = sigs.slice(k, Math.min(k + BATCH, MAX_TX));
-    const txs = await Promise.all(part.map((s) => (s.err ? null : patient(() => c.getTransaction(s.signature, { maxSupportedTransactionVersion: 0, commitment: 'confirmed' })))));
+    const txs = await Promise.all(part.map((s) => (s.err ? null : patient(() => c.getTransaction(s.signature, { maxSupportedTransactionVersion: 1, commitment: 'confirmed' })))));
     for (let i = 0; i < part.length; i++) {
       const s = part[i], tx = txs[i];
       if (!s.err && !tx) return; // not visible yet: start here next time
@@ -92,8 +83,9 @@ async function syncWallet(wallet: string) {
 }
 
 let last: { at: number; done: boolean; p: Promise<void> } | undefined;
-/** Lists new coins of the platform's wallets. At most every 10 seconds per instance, and a page never waits longer than 8. */
+/** Lists new coins of the platform's wallets. At most every 10 seconds per instance, and a page never waits longer than 2.5. */
 export async function syncPlatform(): Promise<void> {
+  if (isDemo) return;
   if (!last || (last.done && Date.now() - last.at >= EVERY)) {
     const run = { at: Date.now(), done: false, p: Promise.resolve() };
     run.p = (async () => { for (const w of PLATFORM_WALLETS) await syncWallet(w); })()

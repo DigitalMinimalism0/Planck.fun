@@ -6,7 +6,7 @@ import { KeyIntro } from './KeyIntro';
 
 const MIN = 10;
 
-/** Create, import, unlock. Used on /hohlraum and inside the launch steps. Shows nothing once the key is unlocked. */
+/** Create, import, unlock. Used on /hohlraum and on the launch page. Shows nothing once the key is unlocked. */
 export function KeyCeremony() {
   const k = usePlanckKey();
   const [mode, setMode] = useState<'choose' | 'create' | 'import'>('choose');
@@ -119,8 +119,8 @@ function Unlock() {
   const k = usePlanckKey(), a = useAction(), [pw, setPw] = useState('');
   return (
     <form className="stack" style={{ gap: 12 }} onSubmit={(e) => { e.preventDefault(); if (pw) void a.run(async () => { await k.unlock(pw); setPw(''); }); }}>
-      <div className="field"><label htmlFor="unlock">Password of your quantum key</label>
-        <div className="row"><input id="unlock" type="password" autoComplete="current-password" style={{ flex: '1 1 200px', width: 'auto' }} value={pw} onChange={(e) => setPw(e.target.value)} /><button className="btn btn--go" style={{ minHeight: 46 }} disabled={a.busy || !pw}>{a.busy ? 'Unlocking…' : 'Unlock'}</button></div>
+      <div className="field"><label htmlFor="unlock">Password of your vault key</label>
+        <div className="row"><input id="unlock" type="password" autoComplete="current-password" style={{ flex: '1 1 200px', width: 'auto' }} value={pw} onChange={(e) => setPw(e.target.value)} /><button className="btn btn--go" style={{ minHeight: 44 }} disabled={a.busy || !pw}>{a.busy ? 'Unlocking…' : 'Unlock'}</button></div>
       </div>
       {a.busy && <Measuring>This takes a few seconds on purpose.</Measuring>}
       {a.error && <p className="err" role="alert">{a.error}</p>}
@@ -138,7 +138,7 @@ export function KeyCard() {
         <div><dt>Quantum address</dt><dd className="hex">{k.address && <Copy text={k.address} show={`${k.address.slice(0, 8)}…${k.address.slice(-6)}`} label="quantum address" />}</dd></div>
         <div><dt>Public key</dt><dd className="hex">{k.slhPk && <Copy text={k.slhPk} show={`${k.slhPk.slice(0, 8)}…${k.slhPk.slice(-6)}`} label="public key" />}</dd></div>
       </dl>
-      <p className="dim small" style={{ margin: 0 }}>This key signs your coins and opens your vault. Lock it when you are done. Your password unlocks it again.</p>
+      <p className="dim small" style={{ margin: 0 }}>This key opens your vault. If it is linked to your wallet, it signs your coins too. Lock it when you are done. Your password unlocks it again.</p>
       <div className="row"><button type="button" className="btn btn--small" onClick={k.lock}>Lock</button><Forget>Remove from this browser</Forget></div>
     </div>
   );

@@ -106,13 +106,14 @@ pnpm program:finalize --i-understand-this-is-irreversible
 | Name | Value |
 |---|---|
 | `NEXT_PUBLIC_SITE_URL` | `https://www.planck.fun` (the address the site answers on, no slash at the end) |
-| `RPC_URL` | Your Helius URL. Stays on the server. |
+| `RPC_URL` | Your Helius URL. Stays on the server. When it is out of quota or down, the site asks the public Solana node until it answers again, which is slower and gives fewer pairs. A paid plan is worth it: every visitor's reading goes through this key. |
 | `NEXT_PUBLIC_RPC_URL` | Leave empty. The site then uses its own `/api/rpc`, which hides the key. If you set it, use a key limited to your domain. |
+| `BSC_RPC_URL`, `ROBINHOOD_RPC_URL` | Optional. Own nodes for BNB Chain and Robinhood Chain, kept on the server. Without them public nodes are used, and on BNB Chain those give only recent trades. |
 | `NEXT_PUBLIC_HOHLRAUM_PROGRAM_ID` | Printed by the deploy command |
 | `NEXT_PUBLIC_TREASURY` | Your treasury address (only needed if the fee is above 0) |
 | `PLATFORM_FEE_SOL` | `0`, or the fee in SOL |
 | `NEXT_PUBLIC_AUDITED` | `false` until there is an audit |
-| `DATABASE_URL` | Postgres URL (Neon or Supabase, pooled) |
+| `DATABASE_URL` | Postgres URL (Neon or Supabase, pooled). The production build brings the tables up to date by itself, see step 8. |
 | `BLOB_READ_WRITE_TOKEN` | Set by Vercel when you add a Blob store. Coin images and metadata are kept there. |
 | `PINATA_JWT` | Optional. With it, files go to IPFS through Pinata instead of the Blob store. |
 | `NEXT_PUBLIC_PINATA_GATEWAY` | Optional, only with Pinata: your gateway domain |
@@ -127,7 +128,11 @@ the bare domain and a `CNAME` for `www`). Wait until Vercel shows the domain as 
 
 ## 8. Database
 
-Run after every new file in `apps/web/drizzle`, before the site that needs it goes live. This is the only place the URL is needed on your machine:
+Nothing to do on Vercel. A production build runs `vercel-build`, which first applies every new file in
+`apps/web/drizzle` and then builds. If that fails, the build fails and the old site stays. Preview builds leave the
+database alone.
+
+Only for a host other than Vercel, run it by hand before the new site goes live. The URL goes into a hidden prompt:
 
 ```powershell
 $env:DATABASE_URL = Read-Host -MaskInput "DATABASE_URL"; pnpm db:migrate
@@ -135,7 +140,16 @@ $env:DATABASE_URL = Read-Host -MaskInput "DATABASE_URL"; pnpm db:migrate
 
 ## 9. Smoke test on the live site
 
-- [ ] `/`, `/emit`, `/hohlraum`, `/measure`, `/annalen` load, on a phone too
+First let the machine look. It reads only, and says what works and what does not: pages, the three chains' nodes, the
+database, share pictures, and whether `NEXT_PUBLIC_SITE_URL` is right.
+
+```powershell
+pnpm live:check
+```
+
+Then by hand, with small amounts:
+
+- [ ] `/`, `/emit`, `/hohlraum`, `/measure`, `/me`, `/annalen` load, on a phone too
 - [ ] The banner "This program has not been audited." is visible on `/hohlraum`
 - [ ] Vault: create a quantum key, save the 24 words, pass the three-word check
 - [ ] "Link now": one memo transaction appears on Solscan
@@ -144,4 +158,9 @@ $env:DATABASE_URL = Read-Host -MaskInput "DATABASE_URL"; pnpm db:migrate
 - [ ] Buy and sell a small amount on the coin page
 - [ ] Withdraw SOL, then the token. The old vault is a tombstone, the new one holds the rest
 - [ ] Lock and import the key again from the 24 words in a private window: the same `h1…` address appears
+- [ ] BNB Chain: launch a test coin with a small first buy, buy and sell a little, then verify its address. On Flap the
+      creator is **your** wallet and the address ends in 8888
+- [ ] Robinhood Chain: the same. On Pons the coin's website link leads back to its page here
+- [ ] My coins shows the three test coins, and the creator fees that can be claimed
+- [ ] Paste a coin's link into X or a chat: the card shows its picture, name and market cap
 - [ ] Vercel logs show no errors

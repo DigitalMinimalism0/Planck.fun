@@ -18,6 +18,13 @@ describe('trades read from the chain', () => {
   it('SOL out and tokens in is a sale', () => expect(read({ pre: RENT + 5e8, post: RENT + 1e8, tokPre: '400', tokPost: '900' })).toMatchObject({ side: 'sell', lamports: 4e8, tokens: 500 }));
   it('a first buy in the launch does not count the rent', () => expect(read({ pre: 0, post: RENT + 1e9, tokPost: String(10n ** 15n - 7n) })).toMatchObject({ side: 'buy', lamports: 1e9, tokens: 7 }));
   it('a launch without a buy is no trade', () => expect(read({ pre: 0, post: RENT, tokPost: String(10n ** 15n) })).toBeNull());
+  it('a coin paired with another token is counted in SOL', () => {
+    const q = Keypair.generate().publicKey.toBase58(), t = tx({ pre: RENT, post: RENT, tokPre: '1000', tokPost: '400' });
+    const bal = (amount: string) => ({ accountIndex: 0, mint: q, owner: curve.toBase58(), uiTokenAmount: { amount } });
+    t.meta.preTokenBalances.push(bal('100')); t.meta.postTokenBalances.push(bal('300'));
+    expect(tradeOf(t, mint, curve.toBase58(), RENT, { mint: q, lamports: 50 })).toMatchObject({ side: 'buy', lamports: 10_000, tokens: 600 });
+    expect(tradeOf(t, mint, curve.toBase58(), RENT)).toBeNull();
+  });
   it('anything else is no trade', () => {
     expect(read({ pre: RENT, post: RENT + 1, tokPre: '5', tokPost: '5' })).toBeNull();
     expect(read({ pre: RENT, post: RENT + 1, tokPre: '5', tokPost: '9' })).toBeNull();

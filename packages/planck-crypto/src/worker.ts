@@ -1,4 +1,5 @@
 import { slhSign, slhVerify } from './emit';
+import { mineSalt } from './evm';
 import { slhKeygen } from './key';
 import type { WorkerRequest, WorkerResponse } from './protocol';
 import { openSealed, sealEntropy } from './storage';
@@ -20,6 +21,7 @@ function run(req: WorkerRequest) {
     case 'slhKeygen': return slhKeygen(req.args.entropy);
     case 'slhSign': return slhSign(req.args.message, req.args.secretKey);
     case 'slhVerify': return slhVerify(req.args.sig, req.args.message, req.args.publicKey);
+    case 'mine': return mineSalt(req.args);
     case 'seal': return sealEntropy(req.args.entropy, req.args.password);
     case 'open': return openSealed(req.args.sealed, req.args.password);
     default: throw new Error('unknown request');

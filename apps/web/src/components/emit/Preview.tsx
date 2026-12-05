@@ -1,9 +1,10 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
-import { spectralLines } from '@planck/crypto';
-import { SpectralSignature } from '@/viz/SpectralSignature';
+import { useEffect, useState } from 'react';
 import { Ava } from '@/components/coin/Ava';
-import { SealIcon } from '@/components/coin/parts';
+import { ChainTag, Locked, PairTag, Steps } from '@/components/coin/parts';
+import { Sig } from '@/components/coin/Sig';
+import type { ChainId } from '@/lib/chains';
+import type { Pair } from '@/lib/types';
 
 const hex = (b: ArrayBuffer) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
 
@@ -17,7 +18,9 @@ export function usePreview(name: string, symbol: string, image: File | null) {
   }, [name, symbol, imgHash]);
   useEffect(() => {
     if (!image) { setUrl(''); setImgHash(''); return; }
-    const u = URL.createObjectURL(image); let on = true; setUrl(u);
+    const u = URL.createObjectURL(image);
+    let on = true;
+    setUrl(u);
     void image.arrayBuffer().then((b) => crypto.subtle.digest('SHA-256', b)).then((d) => { if (on) setImgHash(hex(d)); });
     return () => { on = false; URL.revokeObjectURL(u); };
   }, [image]);
@@ -25,17 +28,19 @@ export function usePreview(name: string, symbol: string, image: File | null) {
 }
 
 /** The coin as it will stand on the board. */
-export function Preview({ name, symbol, url, digest, locked }: { name: string; symbol: string; url: string; digest: string; locked: boolean }) {
-  const lines = useMemo(() => spectralLines(digest), [digest]);
+export function Preview({ name, symbol, url, digest, locked, pair, chain }: { name: string; symbol: string; url: string; digest: string; locked: boolean; pair: Pair | null; chain: ChainId }) {
   return (
-    <div className="stack" style={{ gap: 10 }}>
-      <span className="flabel">How it looks on the board</span>
-      <div className="plate plate--alone" style={{ pointerEvents: 'none' }}>
-        <div className="pic"><Ava src={url} digest={digest} name={url ? 'Your image' : 'A pattern drawn from what you have typed'} fill n={72} /></div>
-        <div className="spectrum" style={{ height: 54 }}><SpectralSignature digest={digest} lines={lines} label="Preview of the colour strip" /></div>
-        <div className="meta"><div><b className="nm">{name || 'Your coin'}</b><span className="tick">{symbol || 'TICKER'}</span></div><p className="facts2">{locked && <span className="seal"><SealIcon />First buy locked</span>}</p></div>
+    <div className="coin coin--still">
+      <div className="coin-top">
+        <div className="coin-pic"><Ava src={url} digest={digest} name={url ? 'Your image' : 'A pattern drawn from what you have typed'} fill /></div>
+        <div className="coin-id">
+          <h2>{name || 'Your coin'}</h2>
+          <p><ChainTag chain={chain} /><span className="tick">{symbol || 'TICKER'}</span><PairTag pair={pair} /></p>
+          <p className="tags"><span className="dim">now</span>{locked && <Locked />}</p>
+        </div>
       </div>
-      <p className="hint">The colour strip comes from your coin’s signature. It changes with every letter, and once more when the final address is drawn.</p>
+      <div className="coin-bar">{chain === 'robinhood' ? <span className="dim">Open market</span> : <><Steps progress={0} graduated={false} /><span className="num">0%</span></>}</div>
+      <div className="coin-sig"><Sig digest={digest} /></div>
     </div>
   );
 }

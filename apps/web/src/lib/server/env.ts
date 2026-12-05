@@ -2,7 +2,16 @@ import 'server-only';
 import { PublicKey } from '@solana/web3.js';
 
 export const isLocal = process.env.NEXT_PUBLIC_PLANCK_LOCAL === '1';
-export const rpcUrl = () => process.env.RPC_URL || process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com';
+const PUBLIC_RPC = 'https://api.mainnet-beta.solana.com';
+/** A chain on this machine, for tests, or a test network. Mixing either with mainnet would give nonsense. */
+const alone = (u: string) => /^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(u) || /devnet|testnet/i.test(u);
+/** The Solana nodes to ask, in order: the own one, the shared one, then the public one. Never sent to the browser. */
+export function rpcUrls(): string[] {
+  const own = [process.env.RPC_URL, process.env.SOLANA_RPC_URL].filter((u): u is string => !!u && /^https?:\/\//.test(u));
+  if (own[0] && alone(own[0])) return [own[0]];
+  return [...new Set([...own.filter((u) => !alone(u)), PUBLIC_RPC])];
+}
+export const rpcUrl = () => rpcUrls()[0];
 
 /** Platform fee in lamports. A wrong value stops emitting instead of charging something unexpected. */
 export function platformFee(): { lamports: number; treasury: string | null } {

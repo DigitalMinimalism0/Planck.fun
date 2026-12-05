@@ -1,3 +1,4 @@
+import { explorerAccount as acct, explorerTx as tx, type ChainId } from '@/lib/chains';
 import { publicConfig } from '@/lib/config';
 
 export const short = (s: string, a = 4, b = 4) => (s.length <= a + b + 1 ? s : `${s.slice(0, a)}…${s.slice(-b)}`);
@@ -42,5 +43,5 @@ export function age(iso: string, now = Date.now()): string {
 
 const cluster = publicConfig.cluster as string;
 const suffix = cluster === 'devnet' ? '?cluster=devnet' : cluster === 'localnet' ? '?cluster=custom' : '';
-export const explorerTx = (sig: string) => `https://solscan.io/tx/${sig}${suffix}`;
-export const explorerAccount = (a: string) => `https://solscan.io/account/${a}${suffix}`;
+export const explorerTx = (sig: string, chain: ChainId = 'solana') => tx(sig, chain) + (chain === 'solana' ? suffix : '');
+export const explorerAccount = (a: string, chain: ChainId = 'solana') => acct(a, chain) + (chain === 'solana' ? suffix : '');

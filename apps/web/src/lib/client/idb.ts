@@ -21,6 +21,10 @@ async function run<T>(store: 'keys' | 'journal', mode: IDBTransactionMode, fn: (
 }
 export const loadSealed = () => run<SealedKey | undefined>('keys', 'readonly', (s) => s.get('sealed'));
 export const saveSealed = (k: SealedKey) => run('keys', 'readwrite', (s) => s.put(k, 'sealed'));
+/** Made by the browser to sign coins. Separate from the vault key on purpose. */
+export interface StoredLaunchKey { v: 1; iv: Uint8Array<ArrayBuffer>; key: CryptoKey; data: ArrayBuffer }
+export const loadLaunchKey = () => run<StoredLaunchKey | undefined>('keys', 'readonly', (s) => s.get('launch'));
+export const saveLaunchKey = (k: StoredLaunchKey) => run('keys', 'readwrite', (s) => s.put(k, 'launch'));
 export const removeSealed = () => run('keys', 'readwrite', (s) => s.delete('sealed'));
 
 export const readJournal = async (vaultId: string) => (await run<JournalEntry | undefined>('journal', 'readonly', (s) => s.get(vaultId))) ?? null;

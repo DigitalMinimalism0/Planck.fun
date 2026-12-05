@@ -63,7 +63,7 @@ export function useVault() {
 
   const need = () => {
     const s = secrets();
-    if (!s) throw new Error('Unlock your quantum key first.');
+    if (!s) throw new Error('Unlock your vault key first.');
     if (!publicKey || !signAllTransactions || !signTransaction) throw new Error('Connect a wallet first.');
     if (!publicConfig.programId) throw new Error('The vault program is not set up on this site.');
     return { s, publicKey, signAllTransactions, signTransaction, programId: new PublicKey(publicConfig.programId), c: conn() };

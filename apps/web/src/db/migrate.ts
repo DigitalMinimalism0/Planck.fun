@@ -5,6 +5,8 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 
 async function main() {
+  // As the first step of a build on Vercel (`vercel-build`), only the production build touches the database.
+  if (process.argv.includes('--build') && process.env.VERCEL_ENV !== 'production') { console.log('Not a production build. The database is left alone.'); return; }
   const url = process.env.DATABASE_URL;
   if (!url) { console.error('Set DATABASE_URL first. Nothing was changed.'); process.exit(1); }
   const here = path.dirname(fileURLToPath(import.meta.url));

@@ -2,6 +2,7 @@ import { PublicKey, type VersionedTransactionResponse } from '@solana/web3.js';
 import bs58 from 'bs58';
 
 export const PUMP_PROGRAM = '6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P';
+export const WSOL = 'So11111111111111111111111111111111111111112';
 export const MEMO_PROGRAM = 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr';
 /** sha256("global:create_v2")[0..8], checked against the pump SDK IDL in the tests. */
 const CREATE_V2 = Uint8Array.from([214, 144, 76, 236, 95, 139, 49, 180]);

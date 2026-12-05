@@ -5,6 +5,7 @@ export interface WorkerOps {
   slhKeygen: { args: { entropy: Bytes }; result: SlhKeys };
   slhSign: { args: { message: Bytes; secretKey: Bytes }; result: Bytes };
   slhVerify: { args: { sig: Bytes; message: Bytes; publicKey: Bytes }; result: boolean };
+  mine: { args: { commit: Bytes; deployer: Bytes; initCodeHash: Bytes; suffix: string }; result: { salt: Bytes; address: Bytes; tries: number } };
   seal: { args: { entropy: Bytes; password: string }; result: SealedKey };
   open: { args: { sealed: SealedKey; password: string }; result: Bytes };
 }

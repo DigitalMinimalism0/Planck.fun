@@ -20,7 +20,7 @@ export async function scanRegistration(conn: Connection, wallet: PublicKey, onPr
     before = page[page.length - 1].signature;
   }
   for (const c of candidates.reverse()) {
-    const tx = await conn.getTransaction(c.signature, { maxSupportedTransactionVersion: 0, commitment: 'confirmed' });
+    const tx = await conn.getTransaction(c.signature, { maxSupportedTransactionVersion: 1, commitment: 'confirmed' });
     if (!tx || tx.meta?.err || !signersOf(tx).includes(wallet.toBase58())) continue;
     for (const m of memosOf(tx)) {
       const r = parseRegistrationMemo(m);

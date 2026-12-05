@@ -17,6 +17,8 @@ export interface PlanckWorker {
   slhKeygen(entropy: Bytes, onProgress?: OnProgress): Promise<SlhKeys>;
   slhSign(message: Bytes, secretKey: Bytes, onProgress?: OnProgress): Promise<Bytes>;
   slhVerify(sig: Bytes, message: Bytes, publicKey: Bytes): Promise<boolean>;
+  /** Finds a salt whose token address has the wanted ending. */
+  mineSalt(o: WorkerOps['mine']['args']): Promise<WorkerOps['mine']['result']>;
   sealEntropy(entropy: Bytes, password: string): Promise<SealedKey>;
   openSealed(sealed: SealedKey, password: string): Promise<Bytes>;
   /** Stops the worker and rejects what is running. The next call starts a new worker. */
@@ -25,7 +27,7 @@ export interface PlanckWorker {
 
 /** Limits are wide: an old phone can be 20 times slower than a desktop. */
 const TIMEOUT_MS: Record<WorkerOp, number> = {
-  slhKeygen: 60_000, slhSign: 300_000, slhVerify: 30_000, seal: 180_000, open: 120_000,
+  slhKeygen: 60_000, slhSign: 300_000, slhVerify: 30_000, mine: 120_000, seal: 180_000, open: 120_000,
 };
 
 /** First guess for a desktop, replaced by the real speed of this device after the first run. */
@@ -126,6 +128,7 @@ export function createPlanckWorker(factory: () => WorkerLike, timeouts: Partial<
     slhKeygen: (entropy, onProgress) => call('slhKeygen', { entropy }, onProgress),
     slhSign: (message, secretKey, onProgress) => call('slhSign', { message, secretKey }, onProgress),
     slhVerify: (sig, message, publicKey) => call('slhVerify', { sig, message, publicKey }),
+    mineSalt: (o) => call('mine', o),
     sealEntropy: (entropy, password) => call('seal', { entropy, password }),
     openSealed: (sealed, password) => call('open', { sealed, password }),
     terminate: () => kill(new WorkerStopped('The worker was stopped.')),

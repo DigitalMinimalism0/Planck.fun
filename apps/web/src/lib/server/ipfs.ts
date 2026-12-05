@@ -3,6 +3,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { get, put } from '@vercel/blob';
 import { cidV1Raw, verifyRawCid } from '@planck/crypto';
+import { like } from 'drizzle-orm';
+import { db, schema } from '@/db';
 import { cidOf, publicConfig } from '../config';
 import { isLocal } from './env';
 
@@ -62,6 +64,43 @@ async function readLocal(cid: string): Promise<{ bytes: Uint8Array; mime: string
     const mime = await fs.readFile(path.join(DIR, `${cid}.type`), 'utf8').catch(() => 'application/octet-stream');
     return { bytes: new Uint8Array(bytes), mime };
   } catch { return null; }
+}
+
+/** File type from the first bytes. The name and the declared type are not trusted, and SVG is never accepted. */
+export function sniff(b: Uint8Array): { mime: string; ext: string } | null {
+  const at = (o: number, ...v: number[]) => v.every((x, i) => b[o + i] === x);
+  if (at(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return { mime: 'image/png', ext: 'png' };
+  if (at(0, 0xff, 0xd8, 0xff)) return { mime: 'image/jpeg', ext: 'jpg' };
+  if (at(0, 0x47, 0x49, 0x46, 0x38)) return { mime: 'image/gif', ext: 'gif' };
+  if (at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)) return { mime: 'image/webp', ext: 'webp' };
+  return null;
+}
+
+/** The image of a listed coin that lives on IPFS. Only listed coins, so this is not an open proxy. */
+export async function readListedImage(cid: string): Promise<{ bytes: Uint8Array; mime: string } | null> {
+  if (!cidOf(cid)) return null;
+  const row = (await (await db()).select({ image: schema.coins.image }).from(schema.coins).where(like(schema.coins.image, `%${cid}`)).limit(1))[0];
+  return row && cidOf(row.image) === cid ? fromGateways(cid) : null;
+}
+
+/** An image that was uploaded here a moment ago. */
+export async function readUploaded(cid: string) {
+  const own = await readOwn(cid);
+  return own ?? fromGateways(cid);
+}
+
+async function fromGateways(cid: string): Promise<{ bytes: Uint8Array; mime: string } | null> {
+  for (const g of publicConfig.gateways.filter((x) => x.startsWith('http'))) {
+    try {
+      const r = await fetch(`${g}/${cid}`, { signal: AbortSignal.timeout(10_000), cache: 'no-store' });
+      if (!r.ok || Number(r.headers.get('content-length') ?? 0) > 4_000_000) continue;
+      const bytes = new Uint8Array(await r.arrayBuffer());
+      const kind = sniff(bytes);
+      if (!kind || bytes.length > 4_000_000 || verifyRawCid(cid, bytes) === false) continue;
+      return { bytes, mime: kind.mime };
+    } catch { /* next gateway */ }
+  }
+  return null;
 }
 
 /** Fetches JSON by CID, trying each gateway, and checks the bytes against the CID when that is possible. */

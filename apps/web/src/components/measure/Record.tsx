@@ -45,7 +45,7 @@ export function useMeasurement() {
     try {
       const m = await import('@/lib/client/measure');
       const on = (s: MeasureStep[]) => setSteps(s.map((x) => ({ ...x })));
-      await (input.startsWith('h1') && input.length < 40 ? m.measureAddress(input, on) : m.measureMint(input, on));
+      await (input.startsWith('h1') && input.length < 40 ? m.measureAddress(input, on) : /^0x/i.test(input.trim()) ? m.measureEvm(input, on) : m.measureMint(input, on));
     } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
   };
   return { steps, busy, error, run };

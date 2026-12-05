@@ -24,6 +24,14 @@ export interface PlanckProof {
   address: string; slhPk: string; registration: string; digest: string; sig: string;
 }
 
+/** A launch on a chain with 20-byte addresses. `factory` is the launchpad contract. */
+export interface EvmLaunchInput { chainId: number; factory: Bytes; creator: Bytes; name: string; symbol: string; image: string }
+/** Pinned before the launch. `salt` starts with a hash of the signature, and the token address is made from it. */
+export interface EvmProof {
+  v: 2; scheme: 'SLH-DSA-SHA2-128s';
+  address: string; slhPk: string; digest: string; sig: string; salt: string; // hex without 0x
+}
+
 /** Registration document pinned on IPFS. */
 export interface RegistrationDoc { v: 1; wallet: string; slhPk: string; statementHex: string; sig: string }
 

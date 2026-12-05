@@ -5,7 +5,7 @@ import { DOMAIN_EMIT, N, SLH_PK_LEN, SLH_SIG_LEN, SLH_SK_LEN } from './constants
 import { planckAddress } from './key';
 import type { Bytes, EmitInput, PlanckProof } from './types';
 
-function sized(text: string, name: string): Bytes {
+export function sized(text: string, name: string): Bytes {
   const b = utf8(text);
   if (b.length > 0xffff) throw new RangeError(`${name}: longer than 65535 bytes`);
   return concat(u16be(b.length), b);
